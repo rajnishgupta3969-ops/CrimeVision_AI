@@ -1390,6 +1390,18 @@ def export_bundle(case_id: str):
 
 
 if __name__ == "__main__":
+    import socket
     import uvicorn
-    uvicorn.run("app:app", host="127.0.0.1", port=8000, reload=True)
+
+    req_port = int(os.getenv("PORT", "8000"))
+    chosen = req_port
+    for candidate in [req_port, 8001, 8008, 8080, 8085, 8888]:
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            try:
+                s.bind(("127.0.0.1", candidate))
+                chosen = candidate
+                break
+            except OSError:
+                continue
+    uvicorn.run("app:app", host="127.0.0.1", port=chosen, reload=True)
 

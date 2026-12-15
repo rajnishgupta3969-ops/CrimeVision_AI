@@ -53,7 +53,7 @@ function playSfx(freq = 540, dur = 0.05, type = "sine") {
     gain.connect(audioCtx.destination);
     osc.start();
     osc.stop(audioCtx.currentTime + dur);
-  } catch {}
+  } catch { }
 }
 
 function syncSfxBtn() {
@@ -349,8 +349,8 @@ async function loadHome() {
 
   $("recentCases").innerHTML = cases.length
     ? cases
-        .map(
-          (c, i) => `<div class="case-card" style="animation-delay:${i * 40}ms" data-id="${c.id}">
+      .map(
+        (c, i) => `<div class="case-card" style="animation-delay:${i * 40}ms" data-id="${c.id}">
             <div class="case-card-top">
               <b>${esc(c.title)}</b>
               <span class="badge priority ${esc(c.priority || "Standard")}">${esc(c.priority || "Standard")}</span>
@@ -358,8 +358,8 @@ async function loadHome() {
             <p>${esc(c.location || "Location unspecified")} · ${esc(c.status || "Open")}</p>
             <small>${c.evidence_count} evidence items · ${c.verified_count || 0} verified · ${fmtDate(c.created_at)}</small>
           </div>`
-        )
-        .join("")
+      )
+      .join("")
     : '<div class="empty-state">No investigations yet. Click <b>Launch Interactive Demo Case</b> above to explore immediately.</div>';
 
   document.querySelectorAll("[data-id]").forEach((el) => {
@@ -455,7 +455,7 @@ $("settingsBtn").onclick = async () => {
     $("settingsStatus").textContent = h.gemini_enabled
       ? (h.gemini_sdk_ready ? `Connected (${h.model})` : h.gemini_message)
       : "No API key configured (Local Forensics Active)";
-  } catch {}
+  } catch { }
 };
 $("closeSettings").onclick = () => $("settingsModal").classList.add("hidden");
 $("settingsForm").onsubmit = async (e) => {
@@ -591,7 +591,7 @@ async function openCase(id) {
   }
 
   renderCase();
-  loadHome().catch(() => {});
+  loadHome().catch(() => { });
 }
 
 // Global Search Inside Case
@@ -730,18 +730,18 @@ function renderEvidenceRegister() {
   const q = ($("evidenceSearch").value || "").trim().toLowerCase();
   const filtered = q
     ? ev.filter(
-        (e) =>
-          e.filename.toLowerCase().includes(q) ||
-          (e.tags || "").toLowerCase().includes(q) ||
-          (e.sha256 || "").toLowerCase().includes(q) ||
-          (e.verification_status || "").toLowerCase().includes(q)
-      )
+      (e) =>
+        e.filename.toLowerCase().includes(q) ||
+        (e.tags || "").toLowerCase().includes(q) ||
+        (e.sha256 || "").toLowerCase().includes(q) ||
+        (e.verification_status || "").toLowerCase().includes(q)
+    )
     : ev;
 
   $("evidenceList").innerHTML = filtered.length
     ? filtered
-        .map(
-          (e) => `<div class="evidence-row ${e.id === selectedEvidenceId ? "selected" : ""}" data-ev-id="${e.id}">
+      .map(
+        (e) => `<div class="evidence-row ${e.id === selectedEvidenceId ? "selected" : ""}" data-ev-id="${e.id}">
             <div class="fileicon">${fileBadge(e.media_type)}</div>
             <div class="ev-info">
               <b>${esc(e.filename)}</b>
@@ -749,8 +749,8 @@ function renderEvidenceRegister() {
             </div>
             <span class="${pillClass(e.verification_status)}">${e.verification_status === "Human Verified" ? "Verified" : e.verification_status === "Disputed" ? "Disputed" : "Review"}</span>
           </div>`
-        )
-        .join("")
+      )
+      .join("")
     : '<div class="empty-state">No evidence items match your filter.</div>';
 
   document.querySelectorAll("[data-ev-id]").forEach((row) => {
@@ -823,16 +823,16 @@ function renderPinboard() {
 
   cardsEl.innerHTML = items.length
     ? items
-        .map((it) => {
-          const pos = positions[it.id];
-          return `<div class="pin-card ${connectSourceId === it.id ? "linking-src" : ""}" data-pin-id="${esc(it.id)}" style="left:${pos.x}px;top:${pos.y}px;">
+      .map((it) => {
+        const pos = positions[it.id];
+        return `<div class="pin-card ${connectSourceId === it.id ? "linking-src" : ""}" data-pin-id="${esc(it.id)}" style="left:${pos.x}px;top:${pos.y}px;">
             <div class="pushpin ${it.kind === "HYPOTHESIS" ? "hyp" : ""}"></div>
             <div class="pin-card-tag">${it.kind}</div>
             <b>${esc(it.title)}</b>
             <p>${esc(it.body)}</p>
           </div>`;
-        })
-        .join("")
+      })
+      .join("")
     : '<div class="empty-state" style="margin:40px;">Upload evidence or add hypotheses to populate the Case Board.</div>';
 
   drawThreads();
@@ -846,7 +846,7 @@ function renderPinboard() {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ positions, threads }),
-      }).catch(() => {});
+      }).catch(() => { });
     }, 220);
   }
 
@@ -1130,9 +1130,9 @@ function renderImagePins(ev, onUpdate) {
   const pins = ev.bookmarks || [];
   list.innerHTML = pins.length
     ? pins.map((b, idx) =>
-        `<div class="bm-row"><span>(${b.px ?? "?"}, ${b.py ?? "?"}) — ${esc(b.note)}</span>
+      `<div class="bm-row"><span>(${b.px ?? "?"}, ${b.py ?? "?"}) — ${esc(b.note)}</span>
         <button class="btn danger sm" data-pin-del="${idx}">Remove</button></div>`
-      ).join("")
+    ).join("")
     : '<small class="muted">Click anywhere on the image canvas to drop a coordinate marker.</small>';
 
   list.querySelectorAll("[data-pin-del]").forEach((btn) => {
@@ -1235,7 +1235,7 @@ function openInspector(evId) {
       sub.querySelectorAll("[data-seek]").forEach((el) => {
         el.onclick = () => {
           const v = $("inspVideo");
-          if (v) { v.currentTime = Number(el.dataset.seek) || 0; v.play().catch(() => {}); }
+          if (v) { v.currentTime = Number(el.dataset.seek) || 0; v.play().catch(() => { }); }
         };
       });
     }
@@ -1342,17 +1342,17 @@ function openInspector(evId) {
   const vo = ev.verified_observations || {};
   const obsHtml = obs.length
     ? obs
-        .map((text, idx) => {
-          const state = vo[String(idx)] || "";
-          return `<div class="obs-item">
+      .map((text, idx) => {
+        const state = vo[String(idx)] || "";
+        return `<div class="obs-item">
             <span>${esc(text)}</span>
             <div class="obs-btns">
               <button class="obs-btn ${state === "verified" ? "verified" : ""}" data-obs="${idx}" data-val="verified">Verify</button>
               <button class="obs-btn ${state === "disputed" ? "disputed" : ""}" data-obs="${idx}" data-val="disputed">Dispute</button>
             </div>
           </div>`;
-        })
-        .join("")
+      })
+      .join("")
     : `<p class="muted">${esc(a.summary || "No observations yet.")}</p>`;
 
   $("inspAnalysisBody").innerHTML = `
@@ -1409,20 +1409,20 @@ function renderBookmarks(ev, getTimeFn) {
   const bms = ev.bookmarks || [];
   list.innerHTML = bms.length
     ? bms
-        .map(
-          (b, idx) => `<div class="bm-row" data-bm-time="${b.time}">
+      .map(
+        (b, idx) => `<div class="bm-row" data-bm-time="${b.time}">
             <span><b>${Number(b.time || 0).toFixed(1)}s</b> — ${esc(b.note)}</span>
             <button class="btn danger sm" data-bm-del="${idx}">Remove</button>
           </div>`
-        )
-        .join("")
+      )
+      .join("")
     : '<small class="muted">No timestamp markers yet.</small>';
 
   list.querySelectorAll("[data-bm-time]").forEach((row) => {
     row.onclick = (e) => {
       if (e.target.dataset.bmDel !== undefined) return;
       const media = $("inspVideo") || $("inspAudio");
-      if (media) { media.currentTime = Number(row.dataset.bmTime) || 0; media.play().catch(() => {}); }
+      if (media) { media.currentTime = Number(row.dataset.bmTime) || 0; media.play().catch(() => { }); }
     };
   });
   list.querySelectorAll("[data-bm-del]").forEach((btn) => {
@@ -1541,8 +1541,8 @@ function renderTimeline() {
   const filtered = timelineFilter === "ALL" ? tl : tl.filter((x) => x.source === timelineFilter);
   $("timelineList").innerHTML = filtered.length
     ? filtered
-        .map(
-          (item) => `<div class="time-item ${esc(item.source)}">
+      .map(
+        (item) => `<div class="time-item ${esc(item.source)}">
             <div class="time-head">
               <span class="badge">${esc(item.source)}</span>
               <b>${esc(fmtDate(item.timestamp))} · ${esc(item.title)}</b>
@@ -1550,8 +1550,8 @@ function renderTimeline() {
             </div>
             <p>${esc(item.detail)}</p>
           </div>`
-        )
-        .join("")
+      )
+      .join("")
     : '<div class="empty-state">No timeline events match this filter.</div>';
 
   $("timelineList").querySelectorAll("[data-tl-del]").forEach((btn) => {
@@ -1600,8 +1600,8 @@ function renderHypotheses() {
   const hyps = caseData.hypotheses || [];
   $("hypothesesList").innerHTML = hyps.length
     ? hyps
-        .map(
-          (h) => `<div class="hyp-card">
+      .map(
+        (h) => `<div class="hyp-card">
             <div class="case-card-top">
               <b>${esc(h.title)}</b>
               <span class="badge">${esc(h.status)}</span>
@@ -1619,8 +1619,8 @@ function renderHypotheses() {
               <button class="btn danger sm" data-hyp-del="${h.id}">Delete</button>
             </div>
           </div>`
-        )
-        .join("")
+      )
+      .join("")
     : '<div class="empty-state">No investigative leads logged yet.</div>';
 
   $("hypothesesList").querySelectorAll("[data-hyp-st]").forEach((btn) => {
@@ -1691,16 +1691,16 @@ function renderAuditLog() {
   const logs = [...(caseData.audit_logs || [])].reverse();
   $("auditTableBody").innerHTML = logs.length
     ? logs
-        .map(
-          (l) => `<tr>
+      .map(
+        (l) => `<tr>
             <td>${esc(fmtDate(l.created_at))}</td>
             <td><span class="badge">${esc(l.action)}</span></td>
             <td>${esc(l.actor)}</td>
             <td>${esc(l.details)}</td>
             <td><code>${esc((l.record_hash || "").slice(0, 16))}…</code></td>
           </tr>`
-        )
-        .join("")
+      )
+      .join("")
     : '<tr><td colspan="5">No audit entries yet.</td></tr>';
 }
 
