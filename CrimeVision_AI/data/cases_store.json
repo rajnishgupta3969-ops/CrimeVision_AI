@@ -1,0 +1,607 @@
+{
+  "updated_at": "2026-12-15T17:00:47.524391+00:00",
+  "cases": [
+    {
+      "id": "9423ba7c-8160-4306-87af-bd0376bf3274",
+      "title": "Operation Midnight Observatory",
+      "location": "Jantar Mantar Observatory Wing, New Delhi",
+      "incident_date": "2026-12-14T22:40:00",
+      "status": "Active Analysis",
+      "priority": "Critical",
+      "investigator": "Insp. Vikramaditya",
+      "created_at": "2026-12-15T17:00:47.127856+00:00"
+    },
+    {
+      "id": "b70ff89a-4912-4a7e-9f5d-f8a4e03d2d29",
+      "title": "Operation Midnight Observatory",
+      "location": "Jantar Mantar Observatory Wing, New Delhi",
+      "incident_date": "2026-12-14T22:40:00",
+      "status": "Active Analysis",
+      "priority": "Critical",
+      "investigator": "Insp. Vikramaditya",
+      "created_at": "2026-12-15T16:34:57.459170+00:00"
+    },
+    {
+      "id": "31d35caa-e55f-4b75-9e1b-474dfe37ae49",
+      "title": "Operation Midnight Observatory",
+      "location": "Jantar Mantar Observatory Wing, New Delhi",
+      "incident_date": "2026-12-14T22:40:00",
+      "status": "Active Analysis",
+      "priority": "Critical",
+      "investigator": "Insp. Vikramaditya",
+      "created_at": "2026-12-15T16:34:54.659020+00:00"
+    },
+    {
+      "id": "1da3d3b7-f351-4662-b4fb-25d6ce493e03",
+      "title": "Operation Midnight Observatory",
+      "location": "Jantar Mantar Observatory Wing, New Delhi",
+      "incident_date": "2026-12-14T22:40:00",
+      "status": "Active Analysis",
+      "priority": "Critical",
+      "investigator": "Insp. Vikramaditya",
+      "created_at": "2026-12-15T16:34:29.077344+00:00"
+    },
+    {
+      "id": "800b6953-c591-4972-a455-90c8dc4680ca",
+      "title": "Operation Midnight Observatory",
+      "location": "Jantar Mantar Observatory Wing, New Delhi",
+      "incident_date": "2026-12-14T22:40:00",
+      "status": "Active Analysis",
+      "priority": "Critical",
+      "investigator": "Insp. Vikramaditya",
+      "created_at": "2026-12-15T16:34:09.744096+00:00"
+    },
+    {
+      "id": "9775e74c-60f5-4781-b0e6-256d81bd8156",
+      "title": "Operation Midnight Observatory",
+      "location": "Jantar Mantar Observatory Wing, New Delhi",
+      "incident_date": "2026-12-14T22:40:00",
+      "status": "Active Analysis",
+      "priority": "Critical",
+      "investigator": "Insp. Vikramaditya",
+      "created_at": "2026-12-15T16:33:55.308853+00:00"
+    },
+    {
+      "id": "2322138e-025e-48d0-9c80-e3d898c5e62f",
+      "title": "Operation Midnight Observatory",
+      "location": "Jantar Mantar Observatory Wing, New Delhi",
+      "incident_date": "2026-12-14T22:40:00",
+      "status": "Active Analysis",
+      "priority": "Critical",
+      "investigator": "Insp. Vikramaditya",
+      "created_at": "2026-12-15T16:33:48.541629+00:00"
+    },
+    {
+      "id": "e0a64676-365e-4fd2-9cd9-433f786f703e",
+      "title": "Operation Midnight Observatory",
+      "location": "Jantar Mantar Observatory Wing, New Delhi",
+      "incident_date": "2026-12-14T22:40:00",
+      "status": "Active Analysis",
+      "priority": "Critical",
+      "investigator": "Insp. Vikramaditya",
+      "created_at": "2026-12-15T16:33:47.358103+00:00"
+    },
+    {
+      "id": "7177c0f8-2824-4ab3-b7cc-e9529c75e8bf",
+      "title": "Operation Midnight Observatory",
+      "location": "Jantar Mantar Observatory Wing, New Delhi",
+      "incident_date": "2026-12-14T22:40:00",
+      "status": "Active Analysis",
+      "priority": "Critical",
+      "investigator": "Insp. Vikramaditya",
+      "created_at": "2026-12-15T16:33:44.281994+00:00"
+    },
+    {
+      "id": "ded23d71-c77f-4f6c-94c3-ce26b8cc0cee",
+      "title": "Operation Midnight Observatory",
+      "location": "Jantar Mantar Observatory Wing, New Delhi",
+      "incident_date": "2026-12-14T22:40:00",
+      "status": "Active Analysis",
+      "priority": "Critical",
+      "investigator": "Insp. Vikramaditya",
+      "created_at": "2026-12-15T16:29:37.439679+00:00"
+    },
+    {
+      "id": "f93cc357-bd72-4768-b90f-1fb05e97c104",
+      "title": "Operation Midnight Observatory",
+      "location": "Jantar Mantar Observatory Wing, New Delhi",
+      "incident_date": "2026-12-14T22:40:00",
+      "status": "Active Analysis",
+      "priority": "Critical",
+      "investigator": "Insp. Vikramaditya",
+      "created_at": "2026-12-15T16:29:32.339821+00:00"
+    },
+    {
+      "id": "e0d07ec8-6631-4c0d-b54f-2d16352eb050",
+      "title": "Operation Midnight Observatory",
+      "location": "Jantar Mantar Observatory Wing, New Delhi",
+      "incident_date": "2026-12-14T22:40:00",
+      "status": "Active Analysis",
+      "priority": "Critical",
+      "investigator": "Insp. Vikramaditya",
+      "created_at": "2026-12-15T16:29:22.708288+00:00"
+    },
+    {
+      "id": "5f18388c-3bb5-4a5f-8c89-f09c9095380e",
+      "title": "Operation Midnight Observatory",
+      "location": "Jantar Mantar Observatory Wing, New Delhi",
+      "incident_date": "2026-12-14T22:40:00",
+      "status": "Active Analysis",
+      "priority": "Critical",
+      "investigator": "Insp. Vikramaditya",
+      "created_at": "2026-12-15T16:29:21.918923+00:00"
+    }
+  ],
+  "evidence_index": [
+    {
+      "id": "2043d88d-bcda-42bd-b388-8f2b271ead9e",
+      "case_id": "5f18388c-3bb5-4a5f-8c89-f09c9095380e",
+      "filename": "vault_cam_04.jpg",
+      "media_type": "image/jpeg",
+      "size": 14006,
+      "sha256": "b347127d7fad03713c769913805020d6852b3e213eec4b7c2a5293691b5245e5",
+      "verification_status": "Pending Review",
+      "uploaded_at": "2026-12-15T16:29:22.120501+00:00"
+    },
+    {
+      "id": "8711e2f3-a235-42b1-8da0-189ad1a45244",
+      "case_id": "5f18388c-3bb5-4a5f-8c89-f09c9095380e",
+      "filename": "security_dispatch.wav",
+      "media_type": "audio/wav",
+      "size": 35244,
+      "sha256": "8b52b3a98d18a58a8fc4107e00de4ce5b4889471f2bdc3fefe11990f28fcc154",
+      "verification_status": "Pending Review",
+      "uploaded_at": "2026-12-15T16:29:22.157252+00:00"
+    },
+    {
+      "id": "bf3faa07-675d-4fbb-9673-21a0408a674d",
+      "case_id": "5f18388c-3bb5-4a5f-8c89-f09c9095380e",
+      "filename": "observatory_access.log",
+      "media_type": "text/plain",
+      "size": 397,
+      "sha256": "366f18e9c245a15ffd6bcdcac3f0b7ebdc78ad529bd2ba938b7ac87880331de1",
+      "verification_status": "Pending Review",
+      "uploaded_at": "2026-12-15T16:29:22.185565+00:00"
+    },
+    {
+      "id": "3fa59368-a462-4cc8-9733-eff41a1769d8",
+      "case_id": "e0d07ec8-6631-4c0d-b54f-2d16352eb050",
+      "filename": "vault_cam_04.jpg",
+      "media_type": "image/jpeg",
+      "size": 14006,
+      "sha256": "b347127d7fad03713c769913805020d6852b3e213eec4b7c2a5293691b5245e5",
+      "verification_status": "Pending Review",
+      "uploaded_at": "2026-12-15T16:29:22.805222+00:00"
+    },
+    {
+      "id": "53e07d61-f824-44e4-a221-944180efc58c",
+      "case_id": "e0d07ec8-6631-4c0d-b54f-2d16352eb050",
+      "filename": "security_dispatch.wav",
+      "media_type": "audio/wav",
+      "size": 35244,
+      "sha256": "8b52b3a98d18a58a8fc4107e00de4ce5b4889471f2bdc3fefe11990f28fcc154",
+      "verification_status": "Pending Review",
+      "uploaded_at": "2026-12-15T16:29:22.843672+00:00"
+    },
+    {
+      "id": "be4e9161-ea47-44f2-8603-9b5a68510a9c",
+      "case_id": "e0d07ec8-6631-4c0d-b54f-2d16352eb050",
+      "filename": "observatory_access.log",
+      "media_type": "text/plain",
+      "size": 397,
+      "sha256": "366f18e9c245a15ffd6bcdcac3f0b7ebdc78ad529bd2ba938b7ac87880331de1",
+      "verification_status": "Pending Review",
+      "uploaded_at": "2026-12-15T16:29:22.875932+00:00"
+    },
+    {
+      "id": "d4aaef0a-771a-4473-bf7c-5e188113fa8e",
+      "case_id": "f93cc357-bd72-4768-b90f-1fb05e97c104",
+      "filename": "vault_cam_04.jpg",
+      "media_type": "image/jpeg",
+      "size": 14006,
+      "sha256": "b347127d7fad03713c769913805020d6852b3e213eec4b7c2a5293691b5245e5",
+      "verification_status": "Pending Review",
+      "uploaded_at": "2026-12-15T16:29:32.440174+00:00"
+    },
+    {
+      "id": "26058fee-4826-4946-b5dc-ede923ce93ab",
+      "case_id": "f93cc357-bd72-4768-b90f-1fb05e97c104",
+      "filename": "security_dispatch.wav",
+      "media_type": "audio/wav",
+      "size": 35244,
+      "sha256": "8b52b3a98d18a58a8fc4107e00de4ce5b4889471f2bdc3fefe11990f28fcc154",
+      "verification_status": "Pending Review",
+      "uploaded_at": "2026-12-15T16:29:32.478118+00:00"
+    },
+    {
+      "id": "2eb5199d-36f0-4a0f-a7f2-1ea08e50cf2c",
+      "case_id": "f93cc357-bd72-4768-b90f-1fb05e97c104",
+      "filename": "observatory_access.log",
+      "media_type": "text/plain",
+      "size": 397,
+      "sha256": "366f18e9c245a15ffd6bcdcac3f0b7ebdc78ad529bd2ba938b7ac87880331de1",
+      "verification_status": "Pending Review",
+      "uploaded_at": "2026-12-15T16:29:32.506805+00:00"
+    },
+    {
+      "id": "84da8ca3-b1d0-455a-a14d-8ede4ffe7dd5",
+      "case_id": "ded23d71-c77f-4f6c-94c3-ce26b8cc0cee",
+      "filename": "vault_cam_04.jpg",
+      "media_type": "image/jpeg",
+      "size": 14006,
+      "sha256": "b347127d7fad03713c769913805020d6852b3e213eec4b7c2a5293691b5245e5",
+      "verification_status": "Pending Review",
+      "uploaded_at": "2026-12-15T16:29:37.517956+00:00"
+    },
+    {
+      "id": "e45c69a3-ef96-4ce5-8926-156b5324836b",
+      "case_id": "ded23d71-c77f-4f6c-94c3-ce26b8cc0cee",
+      "filename": "security_dispatch.wav",
+      "media_type": "audio/wav",
+      "size": 35244,
+      "sha256": "8b52b3a98d18a58a8fc4107e00de4ce5b4889471f2bdc3fefe11990f28fcc154",
+      "verification_status": "Pending Review",
+      "uploaded_at": "2026-12-15T16:29:37.558880+00:00"
+    },
+    {
+      "id": "47c81bec-c5c2-4c56-b912-a8dc6808649c",
+      "case_id": "ded23d71-c77f-4f6c-94c3-ce26b8cc0cee",
+      "filename": "observatory_access.log",
+      "media_type": "text/plain",
+      "size": 397,
+      "sha256": "366f18e9c245a15ffd6bcdcac3f0b7ebdc78ad529bd2ba938b7ac87880331de1",
+      "verification_status": "Pending Review",
+      "uploaded_at": "2026-12-15T16:29:37.582958+00:00"
+    },
+    {
+      "id": "aef87097-077c-4d5f-92b8-265ad1fdf2fe",
+      "case_id": "7177c0f8-2824-4ab3-b7cc-e9529c75e8bf",
+      "filename": "vault_cam_04.jpg",
+      "media_type": "image/jpeg",
+      "size": 14006,
+      "sha256": "b347127d7fad03713c769913805020d6852b3e213eec4b7c2a5293691b5245e5",
+      "verification_status": "Pending Review",
+      "uploaded_at": "2026-12-15T16:33:44.548243+00:00"
+    },
+    {
+      "id": "6837cb22-5ce2-4f19-bb50-5a4bec0c1ea1",
+      "case_id": "7177c0f8-2824-4ab3-b7cc-e9529c75e8bf",
+      "filename": "perimeter_cctv_02.mp4",
+      "media_type": "video/mp4",
+      "size": 16239,
+      "sha256": "39d6d5a9ced45d2f48b218a8c6772112b2da5e8f3434ef41dc92fbc8e48858bd",
+      "verification_status": "Pending Review",
+      "uploaded_at": "2026-12-15T16:33:44.627273+00:00"
+    },
+    {
+      "id": "a439a58e-0067-4ce2-9844-6bf9aaddc810",
+      "case_id": "7177c0f8-2824-4ab3-b7cc-e9529c75e8bf",
+      "filename": "security_dispatch.wav",
+      "media_type": "audio/wav",
+      "size": 35244,
+      "sha256": "8b52b3a98d18a58a8fc4107e00de4ce5b4889471f2bdc3fefe11990f28fcc154",
+      "verification_status": "Pending Review",
+      "uploaded_at": "2026-12-15T16:33:44.658538+00:00"
+    },
+    {
+      "id": "72862310-4360-40e1-90cb-a26ebaeb92a0",
+      "case_id": "7177c0f8-2824-4ab3-b7cc-e9529c75e8bf",
+      "filename": "observatory_access.log",
+      "media_type": "text/plain",
+      "size": 397,
+      "sha256": "366f18e9c245a15ffd6bcdcac3f0b7ebdc78ad529bd2ba938b7ac87880331de1",
+      "verification_status": "Pending Review",
+      "uploaded_at": "2026-12-15T16:33:44.684061+00:00"
+    },
+    {
+      "id": "1ebe5bcd-308b-4951-8f17-14d58330d3c3",
+      "case_id": "e0a64676-365e-4fd2-9cd9-433f786f703e",
+      "filename": "vault_cam_04.jpg",
+      "media_type": "image/jpeg",
+      "size": 14006,
+      "sha256": "b347127d7fad03713c769913805020d6852b3e213eec4b7c2a5293691b5245e5",
+      "verification_status": "Pending Review",
+      "uploaded_at": "2026-12-15T16:33:47.530335+00:00"
+    },
+    {
+      "id": "ba0939fa-3f0e-4c32-99c0-bd0db07aa594",
+      "case_id": "e0a64676-365e-4fd2-9cd9-433f786f703e",
+      "filename": "perimeter_cctv_02.mp4",
+      "media_type": "video/mp4",
+      "size": 16239,
+      "sha256": "39d6d5a9ced45d2f48b218a8c6772112b2da5e8f3434ef41dc92fbc8e48858bd",
+      "verification_status": "Pending Review",
+      "uploaded_at": "2026-12-15T16:33:47.621629+00:00"
+    },
+    {
+      "id": "40f5dbeb-2304-4144-bdf0-0588ff4466f3",
+      "case_id": "e0a64676-365e-4fd2-9cd9-433f786f703e",
+      "filename": "security_dispatch.wav",
+      "media_type": "audio/wav",
+      "size": 35244,
+      "sha256": "8b52b3a98d18a58a8fc4107e00de4ce5b4889471f2bdc3fefe11990f28fcc154",
+      "verification_status": "Pending Review",
+      "uploaded_at": "2026-12-15T16:33:47.660297+00:00"
+    },
+    {
+      "id": "2cb2a184-9d7b-40a4-b5dd-e0086a92a8fd",
+      "case_id": "e0a64676-365e-4fd2-9cd9-433f786f703e",
+      "filename": "observatory_access.log",
+      "media_type": "text/plain",
+      "size": 397,
+      "sha256": "366f18e9c245a15ffd6bcdcac3f0b7ebdc78ad529bd2ba938b7ac87880331de1",
+      "verification_status": "Pending Review",
+      "uploaded_at": "2026-12-15T16:33:47.688569+00:00"
+    },
+    {
+      "id": "4c528540-a512-488e-8f10-ad98e9a46cb8",
+      "case_id": "2322138e-025e-48d0-9c80-e3d898c5e62f",
+      "filename": "vault_cam_04.jpg",
+      "media_type": "image/jpeg",
+      "size": 14006,
+      "sha256": "b347127d7fad03713c769913805020d6852b3e213eec4b7c2a5293691b5245e5",
+      "verification_status": "Pending Review",
+      "uploaded_at": "2026-12-15T16:33:48.666353+00:00"
+    },
+    {
+      "id": "55aab1be-6136-4491-b303-dc43dd00d794",
+      "case_id": "2322138e-025e-48d0-9c80-e3d898c5e62f",
+      "filename": "perimeter_cctv_02.mp4",
+      "media_type": "video/mp4",
+      "size": 16239,
+      "sha256": "39d6d5a9ced45d2f48b218a8c6772112b2da5e8f3434ef41dc92fbc8e48858bd",
+      "verification_status": "Pending Review",
+      "uploaded_at": "2026-12-15T16:33:48.750292+00:00"
+    },
+    {
+      "id": "7fd19be2-fbbf-4307-828b-039a90cac670",
+      "case_id": "2322138e-025e-48d0-9c80-e3d898c5e62f",
+      "filename": "security_dispatch.wav",
+      "media_type": "audio/wav",
+      "size": 35244,
+      "sha256": "8b52b3a98d18a58a8fc4107e00de4ce5b4889471f2bdc3fefe11990f28fcc154",
+      "verification_status": "Pending Review",
+      "uploaded_at": "2026-12-15T16:33:48.784907+00:00"
+    },
+    {
+      "id": "7abaaf45-6885-4567-88a8-8682174c8941",
+      "case_id": "2322138e-025e-48d0-9c80-e3d898c5e62f",
+      "filename": "observatory_access.log",
+      "media_type": "text/plain",
+      "size": 397,
+      "sha256": "366f18e9c245a15ffd6bcdcac3f0b7ebdc78ad529bd2ba938b7ac87880331de1",
+      "verification_status": "Pending Review",
+      "uploaded_at": "2026-12-15T16:33:48.808252+00:00"
+    },
+    {
+      "id": "4547b885-8f8e-4119-be42-f6cbb581863a",
+      "case_id": "9775e74c-60f5-4781-b0e6-256d81bd8156",
+      "filename": "vault_cam_04.jpg",
+      "media_type": "image/jpeg",
+      "size": 14006,
+      "sha256": "b347127d7fad03713c769913805020d6852b3e213eec4b7c2a5293691b5245e5",
+      "verification_status": "Pending Review",
+      "uploaded_at": "2026-12-15T16:33:55.427928+00:00"
+    },
+    {
+      "id": "f00b0277-5ca0-4cf4-af03-d554b2255cec",
+      "case_id": "9775e74c-60f5-4781-b0e6-256d81bd8156",
+      "filename": "perimeter_cctv_02.mp4",
+      "media_type": "video/mp4",
+      "size": 16239,
+      "sha256": "39d6d5a9ced45d2f48b218a8c6772112b2da5e8f3434ef41dc92fbc8e48858bd",
+      "verification_status": "Pending Review",
+      "uploaded_at": "2026-12-15T16:33:55.510027+00:00"
+    },
+    {
+      "id": "d6df48f3-4e13-4e78-a5c4-2f21acacac82",
+      "case_id": "9775e74c-60f5-4781-b0e6-256d81bd8156",
+      "filename": "security_dispatch.wav",
+      "media_type": "audio/wav",
+      "size": 35244,
+      "sha256": "8b52b3a98d18a58a8fc4107e00de4ce5b4889471f2bdc3fefe11990f28fcc154",
+      "verification_status": "Pending Review",
+      "uploaded_at": "2026-12-15T16:33:55.548053+00:00"
+    },
+    {
+      "id": "428b9120-98cb-468a-9633-29ebcc1f07ac",
+      "case_id": "9775e74c-60f5-4781-b0e6-256d81bd8156",
+      "filename": "observatory_access.log",
+      "media_type": "text/plain",
+      "size": 397,
+      "sha256": "366f18e9c245a15ffd6bcdcac3f0b7ebdc78ad529bd2ba938b7ac87880331de1",
+      "verification_status": "Pending Review",
+      "uploaded_at": "2026-12-15T16:33:55.573178+00:00"
+    },
+    {
+      "id": "e7bb8b7a-0122-4259-8072-1e7ee74b0cef",
+      "case_id": "800b6953-c591-4972-a455-90c8dc4680ca",
+      "filename": "vault_cam_04.jpg",
+      "media_type": "image/jpeg",
+      "size": 14006,
+      "sha256": "b347127d7fad03713c769913805020d6852b3e213eec4b7c2a5293691b5245e5",
+      "verification_status": "Pending Review",
+      "uploaded_at": "2026-12-15T16:34:09.872660+00:00"
+    },
+    {
+      "id": "29fafcb1-e165-42e9-87a1-9881ab410a43",
+      "case_id": "800b6953-c591-4972-a455-90c8dc4680ca",
+      "filename": "perimeter_cctv_02.mp4",
+      "media_type": "video/mp4",
+      "size": 16239,
+      "sha256": "39d6d5a9ced45d2f48b218a8c6772112b2da5e8f3434ef41dc92fbc8e48858bd",
+      "verification_status": "Pending Review",
+      "uploaded_at": "2026-12-15T16:34:09.950887+00:00"
+    },
+    {
+      "id": "067081ec-6b26-498a-a8b6-c9ad6dbcb1e9",
+      "case_id": "800b6953-c591-4972-a455-90c8dc4680ca",
+      "filename": "security_dispatch.wav",
+      "media_type": "audio/wav",
+      "size": 35244,
+      "sha256": "8b52b3a98d18a58a8fc4107e00de4ce5b4889471f2bdc3fefe11990f28fcc154",
+      "verification_status": "Pending Review",
+      "uploaded_at": "2026-12-15T16:34:09.995430+00:00"
+    },
+    {
+      "id": "0edf1b9e-0859-4988-91b9-b1ac19ba6ad7",
+      "case_id": "800b6953-c591-4972-a455-90c8dc4680ca",
+      "filename": "observatory_access.log",
+      "media_type": "text/plain",
+      "size": 397,
+      "sha256": "366f18e9c245a15ffd6bcdcac3f0b7ebdc78ad529bd2ba938b7ac87880331de1",
+      "verification_status": "Pending Review",
+      "uploaded_at": "2026-12-15T16:34:10.020406+00:00"
+    },
+    {
+      "id": "195ea705-ebe7-460c-9f01-626f053261f4",
+      "case_id": "1da3d3b7-f351-4662-b4fb-25d6ce493e03",
+      "filename": "vault_cam_04.jpg",
+      "media_type": "image/jpeg",
+      "size": 14006,
+      "sha256": "b347127d7fad03713c769913805020d6852b3e213eec4b7c2a5293691b5245e5",
+      "verification_status": "Pending Review",
+      "uploaded_at": "2026-12-15T16:34:29.265081+00:00"
+    },
+    {
+      "id": "30525d97-452b-42b6-a37e-b93bdd70a4eb",
+      "case_id": "1da3d3b7-f351-4662-b4fb-25d6ce493e03",
+      "filename": "perimeter_cctv_02.mp4",
+      "media_type": "video/mp4",
+      "size": 16239,
+      "sha256": "39d6d5a9ced45d2f48b218a8c6772112b2da5e8f3434ef41dc92fbc8e48858bd",
+      "verification_status": "Pending Review",
+      "uploaded_at": "2026-12-15T16:34:29.350772+00:00"
+    },
+    {
+      "id": "87427362-26a2-4eb2-947c-c81af5c4e613",
+      "case_id": "1da3d3b7-f351-4662-b4fb-25d6ce493e03",
+      "filename": "security_dispatch.wav",
+      "media_type": "audio/wav",
+      "size": 35244,
+      "sha256": "8b52b3a98d18a58a8fc4107e00de4ce5b4889471f2bdc3fefe11990f28fcc154",
+      "verification_status": "Pending Review",
+      "uploaded_at": "2026-12-15T16:34:29.391838+00:00"
+    },
+    {
+      "id": "90e85284-18d1-43af-bfae-78ef6168c5ab",
+      "case_id": "1da3d3b7-f351-4662-b4fb-25d6ce493e03",
+      "filename": "observatory_access.log",
+      "media_type": "text/plain",
+      "size": 397,
+      "sha256": "366f18e9c245a15ffd6bcdcac3f0b7ebdc78ad529bd2ba938b7ac87880331de1",
+      "verification_status": "Pending Review",
+      "uploaded_at": "2026-12-15T16:34:29.415922+00:00"
+    },
+    {
+      "id": "fb0efb39-ab0b-498d-a0fe-3a4074242619",
+      "case_id": "31d35caa-e55f-4b75-9e1b-474dfe37ae49",
+      "filename": "vault_cam_04.jpg",
+      "media_type": "image/jpeg",
+      "size": 14006,
+      "sha256": "b347127d7fad03713c769913805020d6852b3e213eec4b7c2a5293691b5245e5",
+      "verification_status": "Pending Review",
+      "uploaded_at": "2026-12-15T16:34:54.795185+00:00"
+    },
+    {
+      "id": "cd87b2ca-de13-49e0-b542-f2b843bbe02f",
+      "case_id": "31d35caa-e55f-4b75-9e1b-474dfe37ae49",
+      "filename": "perimeter_cctv_02.mp4",
+      "media_type": "video/mp4",
+      "size": 16239,
+      "sha256": "39d6d5a9ced45d2f48b218a8c6772112b2da5e8f3434ef41dc92fbc8e48858bd",
+      "verification_status": "Pending Review",
+      "uploaded_at": "2026-12-15T16:34:54.879712+00:00"
+    },
+    {
+      "id": "16b00869-2ed4-4c91-8d1d-23ebb148d88d",
+      "case_id": "31d35caa-e55f-4b75-9e1b-474dfe37ae49",
+      "filename": "security_dispatch.wav",
+      "media_type": "audio/wav",
+      "size": 35244,
+      "sha256": "8b52b3a98d18a58a8fc4107e00de4ce5b4889471f2bdc3fefe11990f28fcc154",
+      "verification_status": "Pending Review",
+      "uploaded_at": "2026-12-15T16:34:54.915474+00:00"
+    },
+    {
+      "id": "31081853-fed3-48f5-ad93-19a2000f7824",
+      "case_id": "31d35caa-e55f-4b75-9e1b-474dfe37ae49",
+      "filename": "observatory_access.log",
+      "media_type": "text/plain",
+      "size": 397,
+      "sha256": "366f18e9c245a15ffd6bcdcac3f0b7ebdc78ad529bd2ba938b7ac87880331de1",
+      "verification_status": "Pending Review",
+      "uploaded_at": "2026-12-15T16:34:54.942587+00:00"
+    },
+    {
+      "id": "6ac09caf-500a-4465-b383-ba549ea859ef",
+      "case_id": "b70ff89a-4912-4a7e-9f5d-f8a4e03d2d29",
+      "filename": "vault_cam_04.jpg",
+      "media_type": "image/jpeg",
+      "size": 14006,
+      "sha256": "b347127d7fad03713c769913805020d6852b3e213eec4b7c2a5293691b5245e5",
+      "verification_status": "Pending Review",
+      "uploaded_at": "2026-12-15T16:34:57.583588+00:00"
+    },
+    {
+      "id": "448c810c-dde4-4ebd-833d-278a54a459a1",
+      "case_id": "b70ff89a-4912-4a7e-9f5d-f8a4e03d2d29",
+      "filename": "perimeter_cctv_02.mp4",
+      "media_type": "video/mp4",
+      "size": 16239,
+      "sha256": "39d6d5a9ced45d2f48b218a8c6772112b2da5e8f3434ef41dc92fbc8e48858bd",
+      "verification_status": "Pending Review",
+      "uploaded_at": "2026-12-15T16:34:57.661975+00:00"
+    },
+    {
+      "id": "3e7e17cf-384d-48e2-be40-dca222b1044e",
+      "case_id": "b70ff89a-4912-4a7e-9f5d-f8a4e03d2d29",
+      "filename": "security_dispatch.wav",
+      "media_type": "audio/wav",
+      "size": 35244,
+      "sha256": "8b52b3a98d18a58a8fc4107e00de4ce5b4889471f2bdc3fefe11990f28fcc154",
+      "verification_status": "Pending Review",
+      "uploaded_at": "2026-12-15T16:34:57.695860+00:00"
+    },
+    {
+      "id": "90c44534-787b-4013-8da0-dd026a1a4d85",
+      "case_id": "b70ff89a-4912-4a7e-9f5d-f8a4e03d2d29",
+      "filename": "observatory_access.log",
+      "media_type": "text/plain",
+      "size": 397,
+      "sha256": "366f18e9c245a15ffd6bcdcac3f0b7ebdc78ad529bd2ba938b7ac87880331de1",
+      "verification_status": "Pending Review",
+      "uploaded_at": "2026-12-15T16:34:57.719265+00:00"
+    },
+    {
+      "id": "c3b24f57-90a9-4b95-8ada-2784ef451e0b",
+      "case_id": "9423ba7c-8160-4306-87af-bd0376bf3274",
+      "filename": "vault_cam_04.jpg",
+      "media_type": "image/jpeg",
+      "size": 14006,
+      "sha256": "b347127d7fad03713c769913805020d6852b3e213eec4b7c2a5293691b5245e5",
+      "verification_status": "Pending Review",
+      "uploaded_at": "2026-12-15T17:00:47.226011+00:00"
+    },
+    {
+      "id": "a21d9c4b-950a-4946-b8e8-d3cd411a6d75",
+      "case_id": "9423ba7c-8160-4306-87af-bd0376bf3274",
+      "filename": "security_dispatch.wav",
+      "media_type": "audio/wav",
+      "size": 35244,
+      "sha256": "8b52b3a98d18a58a8fc4107e00de4ce5b4889471f2bdc3fefe11990f28fcc154",
+      "verification_status": "Pending Review",
+      "uploaded_at": "2026-12-15T17:00:47.313590+00:00"
+    },
+    {
+      "id": "755d3054-2f97-40b8-969b-6a0fb304df52",
+      "case_id": "9423ba7c-8160-4306-87af-bd0376bf3274",
+      "filename": "observatory_access.log",
+      "media_type": "text/plain",
+      "size": 397,
+      "sha256": "366f18e9c245a15ffd6bcdcac3f0b7ebdc78ad529bd2ba938b7ac87880331de1",
+      "verification_status": "Pending Review",
+      "uploaded_at": "2026-12-15T17:00:47.328171+00:00"
+    }
+  ]
+}
