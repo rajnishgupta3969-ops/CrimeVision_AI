@@ -1,16 +1,10 @@
-# CrimeVision AI — Forensic Intelligence Platform
+# CrimeVision AI — Intelligent Multimodal Forensic Analysis Platform
 
 **Live Demo:** https://crimevision-ai-1-emnk.onrender.com/
 
-<<<<<<< HEAD
-CrimeVision AI is a local-first, full-stack multimodal digital forensics and case intelligence workspace. Investigators can ingest images, video, audio, and documents/logs inside a cryptographic SHA-256/MD5 vault, run offline deterministic forensic analysis, explore evidence correlations in 2D or Three.js 3D link graphs, optionally run cloud AI analysis (Google Gemini & Groq LLM / Whisper / Vision), and export PDF Forensic Dossiers.
+CrimeVision AI is a local-first, full-stack multimodal digital forensics and case intelligence workspace. Investigators can ingest images, video, audio, and documents/logs inside a cryptographic SHA-256/MD5 vault, run offline deterministic forensic analysis, explore evidence correlations in 2D or Three.js 3D link graphs, run cloud AI (Google Gemini & Groq LLM / Whisper / Vision) or optional local PyTorch ML models (RT-DETR, BLIP, Whisper-base), and export PDF Forensic Dossiers.
 
 > **Note:** On Render's free tier, the first request after inactivity may take ~30–50 seconds to wake up. Click **Launch Interactive Demo Case** on the home screen to explore a pre-loaded investigation in one click.
-=======
-CrimeVision AI is a local-first, full-stack multimodal digital forensics and case intelligence workspace. It lets investigators ingest images, video, audio, and documents/logs inside a cryptographic SHA-256/MD5 vault, run offline deterministic forensic analysis, correlate clues in an interactive link graph, optionally run Google Gemini multimodal reasoning, and export PDF Forensic Dossiers.
-
-> **Note:** On the first visit after inactivity, the Render free-tier instance may take ~30–50 seconds to wake up. Once loaded, click **Launch Interactive Demo Case** on the home screen to explore a pre-loaded investigation in one click.
->>>>>>> 2a790a3d56677da4c6969c107a8da93fd47abaab
 
 ---
 
@@ -18,69 +12,52 @@ CrimeVision AI is a local-first, full-stack multimodal digital forensics and cas
 
 - **Case Management & Search:** Create, edit, search, prioritize (`Standard`, `High`, `Critical`), and track cases (`Open`, `Active Analysis`, `Under Review`, `Closed`) in persistent SQLite storage.
 - **Cryptographic Integrity & Chain of Custody:**
-<<<<<<< HEAD
   - Automatic SHA-256 and MD5 hashing at ingestion with duplicate-file detection.
   - Append-only, SHA-256 hash-chained `audit_log` and batch on-disk integrity verification.
-- **Offline Deterministic Forensics (No API Key Required):**
-  - **Images:** EXIF/GPS extraction, editing-software detection, Laplacian sharpness, Error Level Analysis (ELA) tampering heatmaps, high-pass noise residual & LSB bit-plane inspection, and OpenCV salient scene region boxes & captions.
-  - **Video:** Codec/FPS/duration inspection, keyframe extraction, and motion-delta peak detection with seekable playback.
-  - **Audio:** Stream metadata inspection and interactive clickable waveform + spectrogram visualization.
-  - **Documents & Logs:** Text/hex preview and automated extraction of emails, IPv4 addresses, URLs, phone numbers, coordinates, ISO dates, hashes, and currency amounts.
-- **Interactive 2D & Three.js 3D Link Graph:**
-  - Switch between a 2D force-directed Canvas graph and an interactive **Three.js 3D** evidence/entity network (orbit, zoom, click-to-inspect).
-- **Cloud AI Engines (Optional — Gemini & Groq):**
-  - **Google Gemini (`google-genai`):** Multimodal evidence analysis, object/scene analysis, crime classification, and grounded case chat (`GEMINI_API_KEY`).
-  - **Groq API (`GROQ_API_KEY`):** Fast Groq LLM crime classification & case chat (`llama-3.3-70b-versatile`), Groq Whisper audio transcription (`whisper-large-v3-turbo`), and Groq Vision image captioning & object detection (`meta-llama/llama-4-scout-17b-16e-instruct`).
-- **Court-Ready Exports:**
+- **Image Analysis Module:**
+  - EXIF/GPS extraction, editing-software detection, Laplacian sharpness, Error Level Analysis (ELA) tampering heatmaps, noise residual & LSB bit-plane inspection.
+  - 4-tile summary (`Objects`, `Persons`, `Weapons`, `Location`), scene descriptions/captions, and 3 AI scenario hypotheses (via Gemini/Groq Vision, OpenCV, or optional local RT-DETR + BLIP).
+- **Audio Analysis Module:**
+  - Interactive clickable waveform & STFT spectrogram visualization.
+  - Multilingual transcription (English, Hindi, Telugu, French, etc.) via Groq Whisper (`whisper-large-v3-turbo`) or optional local Transformers Whisper-base, plus tabbed **English / Hindi / Telugu / French** translations (`/api/cases/{id}/evidence/{eid}/translate`).
+  - Location inference (`Road / Street`, `Bedroom / Residential`, `Warehouse / Industrial`, `Office / Commercial`), Who/Where/When/Suspect cues, and automated audio event timeline.
+- **Video Analysis & Timeline Generation:**
+  - Codec/FPS/duration inspection, keyframe extraction, second-by-second motion-delta event timelines (`MM:SS`), and crime type classification.
+- **Multimodal Fusion, 3D Visualization & Intelligence:**
+  - Unified forensic timeline fusing case anchors, EXIF timestamps, video actions, audio events, ingestion records, and investigator notes, plus Cross-Modal Consistency checks.
+  - Interactive **2D Canvas** and **Three.js 3D** Link Graph connecting cases, evidence, devices, software, GPS points, tags, and extracted entities.
+  - Grounded case-wide AI Assistant and per-evidence **Ask AI about this Evidence** (`/api/cases/{id}/evidence/{eid}/ask`).
+- **Court-Ready Exports & Automated Tests:**
   - PDF Forensic Dossier (`/api/cases/{id}/report`) and full JSON Forensic Manifest (`/api/cases/{id}/bundle`).
-=======
-  - Automatic SHA-256 and MD5 hashing on ingestion with duplicate-file detection.
-  - Append-only, SHA-256 hash-chained `audit_log` and batch on-disk integrity verification.
-- **Offline Deterministic Forensic Pipeline (No API Key Required):**
-  - **Images:** EXIF extraction (device make/model, software tags, timestamps), GPS DMS-to-decimal conversion, editing-software detection, Laplacian sharpness metrics, and Error Level Analysis (ELA) tampering heatmaps.
-  - **Video:** Codec/FPS/duration inspection, keyframe extraction, and motion-delta peak detection with seekable playback.
-  - **Audio:** Stream metadata inspection and interactive clickable waveform visualization.
-  - **Documents & Logs:** Text preview and automated extraction of emails, IPv4 addresses, URLs, phone numbers, coordinates, ISO dates, hashes, and currency amounts.
-- **Unified Timeline, Celestial Context & Link Graph:**
-  - Merges incident anchors, EXIF timestamps, ingestion times, lunar illumination/sky context, and manual investigator events.
-  - Force-directed interactive Link Graph connecting cases, evidence, devices, software, GPS points, tags, and extracted entities.
-- **Optional Google Gemini Multimodal Analysis:**
-  - Uses `google-genai` (default `gemini-4-hydrogen`) when `GEMINI_API_KEY` is configured for grounded multimodal evidence analysis and case chat.
-- **Court-Ready Exports:**
-  - PDF Forensic Dossier (`/api/cases/{id}/report`, via ReportLab with pure-Python PDF fallback).
-  - Full JSON Forensic Manifest (`/api/cases/{id}/bundle`).
->>>>>>> 2a790a3d56677da4c6969c107a8da93fd47abaab
+  - Automated unit & integration test suite in `CrimeVision_AI/tests/test_crimevision.py`.
 
 ---
 
 ## Tech Stack
 
-<<<<<<< HEAD
-- **Python 3.10+** → https://www.python.org
-- **FastAPI** & **Uvicorn** → https://fastapi.tiangolo.com | https://www.uvicorn.org
-- **OpenCV (`opencv-python-headless`)**, **Pillow**, **NumPy** → https://opencv.org | https://python-pillow.org | https://numpy.org
-- **SQLite** & **ReportLab** → https://www.sqlite.org | https://www.reportlab.com
-- **Google Gemini (`google-genai`)** & **Groq API (LLM, Whisper, Vision)** → https://ai.google.dev | https://groq.com
-- **Three.js** (3D Link Graph) & **HTML5 Canvas** → https://threejs.org
-- **Render** (Hosting) → https://render.com
-=======
-- **Backend:** Python 3.10+, FastAPI, Uvicorn, SQLite
-- **Forensics & Media Processing:** OpenCV (`opencv-python-headless`), Pillow, NumPy, ReportLab
-- **AI (Optional):** Google GenAI SDK (`google-genai`)
-- **Frontend:** Vanilla HTML, CSS, and JavaScript (`CrimeVision_AI/static/`)
->>>>>>> 2a790a3d56677da4c6969c107a8da93fd47abaab
+### Core & Cloud-Ready Stack (Active on Render)
+- **Python 3.9+** (tested on 3.10–3.13) → https://www.python.org
+- **FastAPI** & **Uvicorn** (Backend REST API & ASGI server) → https://fastapi.tiangolo.com | https://www.uvicorn.org
+- **OpenCV (`opencv-python-headless`)**, **Pillow**, **NumPy** (Image & video forensics) → https://opencv.org | https://python-pillow.org | https://numpy.org
+- **Groq LLM API** (`llama-3.3-70b-versatile`, `whisper-large-v3-turbo`, Vision) — Crime classification, reasoning, chat, multilingual Whisper transcription & captioning → https://groq.com
+- **Google Gemini (`google-genai`)** (Optional multimodal reasoning & grounded chat) → https://ai.google.dev
+- **Three.js** (Interactive 3D Link Graph visualization) & **HTML5 Canvas** → https://threejs.org
+- **SQLite** & **ReportLab** (Persistence & PDF forensic reports) → https://www.sqlite.org | https://www.reportlab.com
+- **Visual Studio Code** (IDE) → https://code.visualstudio.com
+
+### Optional Local Deep-Learning Stack (`CrimeVision_AI/requirements-ml.txt`)
+For GPU or high-RAM local machines (excluded from `requirements.txt` so Render's 512 MB free tier stays fast and crash-free):
+- **PyTorch (`torch`, `torchvision`)** → https://pytorch.org
+- **RT-DETR (`PekingU/rtdetr_r50vd`)** — Local object detection for people, weapons, and evidence
+- **BLIP (`Salesforce/blip-image-captioning-base`)** — Local image captioning
+- **Whisper (`openai/whisper-base` via HuggingFace `transformers`)** — Local multilingual audio transcription
 
 ---
 
 ## Run Locally (Windows PowerShell)
 
 ```powershell
-<<<<<<< HEAD
 cd path\to\CrimeVision_AI
-=======
-git clone <your-repo-url>
-cd CrimeVision_AI
->>>>>>> 2a790a3d56677da4c6969c107a8da93fd47abaab
 py -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
@@ -90,6 +67,20 @@ python run.py
 
 Open `http://127.0.0.1:8000` in your browser.
 
+To also enable local PyTorch / RT-DETR / BLIP / Whisper-base inference on a high-RAM/GPU machine:
+```powershell
+pip install -r CrimeVision_AI/requirements-ml.txt
+# Set ENABLE_LOCAL_ML=1 in CrimeVision_AI\.env
+```
+
+---
+
+## Run Tests
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s CrimeVision_AI/tests -v
+```
+
 ---
 
 ## Deploy on Render
@@ -97,11 +88,7 @@ Open `http://127.0.0.1:8000` in your browser.
 - **Runtime:** `Python 3`
 - **Build Command:** `pip install -r requirements.txt`
 - **Start Command:** `uvicorn app:app --host 0.0.0.0 --port $PORT`
-<<<<<<< HEAD
 - **Optional Environment Variables:** `GEMINI_API_KEY`, `GROQ_API_KEY`, `AI_PROVIDER` (`auto` | `gemini` | `groq`)
-=======
-- **Optional Environment Variable:** `GEMINI_API_KEY` (to enable cloud Gemini multimodal analysis)
->>>>>>> 2a790a3d56677da4c6969c107a8da93fd47abaab
 
 ---
 

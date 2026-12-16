@@ -342,6 +342,7 @@ def analyze_video_forensics(path: Path, artifacts_dir: Path, evidence_id: str) -
             mins, secs = divmod(int(round(ts_sec)), 60)
             meta["video_events"].append({
                 "timestamp_sec": ts_sec,
+                "seconds": round(float(ts_sec), 2),
                 "time_mmss": f"{mins:02d}:{secs:02d}",
                 "action_type": action_type,
                 "motion_score": motion_score,
@@ -441,7 +442,7 @@ def analyze_audio_forensics(path: Path, artifacts_dir: Path | None = None, evide
         except Exception:
             meta["waveform_peaks"] = [0.2] * 32
 
-    meta["audio_events"] = [
+    meta["audio_events"] = categorize_and_deduplicate_audio_events([
         {
             "start_raw": seg["start_sec"],
             "end_raw": seg["end_sec"],
@@ -449,7 +450,7 @@ def analyze_audio_forensics(path: Path, artifacts_dir: Path | None = None, evide
             "description": f"Detected audio energy segment ({seg['start_sec']}s–{seg['end_sec']}s, rms={seg.get('rms', 0)}).",
         }
         for seg in (meta.get("speech_segments") or [])[:12]
-    ]
+    ])
     return meta
 
 
@@ -663,6 +664,44 @@ def build_offline_analysis_summary(filename: str, mime: str, forensics: dict[str
     }
 
 
+AUDIO_EVENT_RULES: dict[str, tuple[str, ...]] = {
+    "Aggression": ("threat", "kill", "weapon", "knife", "gun", "hit", "attack", "struggle", "shout", "scream", "fight"),
+    "Identification": ("jacket", "hoodie", "mask", "tall", "male", "female", "plate", "car", "wear", "suspect", "person"),
+    "Spatial Movement": ("ran", "running", "fled", "entered", "drove", "arrived", "left", "street", "road", "door", "gate"),
+}
+
+
+def categorize_and_deduplicate_audio_events(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Classify transcript segments into forensic event categories and deduplicate overlapping chunks."""
+    ordered = sorted(events, key=lambda x: (float(x.get("start_raw", 0.0)), float(x.get("end_raw", 0.0))))
+    cleaned: list[dict[str, Any]] = []
+    seen_desc: list[tuple[float, str]] = []
+    for ev in ordered:
+        desc = str(ev.get("description") or "").strip()
+        if not desc:
+            continue
+        start_f = round(float(ev.get("start_raw", 0.0)), 3)
+        end_f = round(float(ev.get("end_raw", start_f)), 3)
+        norm = desc.lower()
+        if any(abs(start_f - prev_t) < 0.3 and prev_d == norm for prev_t, prev_d in seen_desc):
+            continue
+        seen_desc.append((start_f, norm))
+        cat = str(ev.get("category") or "Speech Transcript")
+        if cat in {"Speech Transcript", "Local Whisper Speech", ""}:
+            for label, kws in AUDIO_EVENT_RULES.items():
+                if any(k in norm for k in kws):
+                    cat = label
+                    break
+        cleaned.append({
+            "start_raw": start_f,
+            "end_raw": end_f,
+            "seconds": start_f,
+            "category": cat,
+            "description": desc,
+        })
+    return cleaned
+
+
 LOCATION_SOUNDSCAPE_KEYWORDS: dict[str, tuple[str, ...]] = {
     "Road / Street": ("road", "street", "traffic", "horn", "car", "bike", "highway", "alley", "sidewalk", "siren", "parking"),
     "Bedroom / Residential": ("bedroom", "bed", "room", "house", "apartment", "kitchen", "doorbell", "hallway", "home", "window"),
@@ -764,6 +803,42 @@ def check_multimodal_consistency(evidence: list[dict[str, Any]]) -> dict[str, An
         conflicts.append("Distinct environment labels inferred across modalities; verify whether recordings come from separate locations.")
     score = round(min(1.0, 0.5 + 0.25 * len(matches)), 2) if active_mods else 0.0
     return {"overall_score": score, "matches": matches, "conflicts": conflicts}
+
+
+def parse_time_from_question(question: str) -> float | None:
+    """Extract a second offset from natural-language queries like 'at 00:12', '5s', or '12 sec'."""
+    q = str(question or "").lower()
+    m_mmss = re.search(r"\b(\d{1,2}):(\d{2})\b", q)
+    if m_mmss:
+        return float(int(m_mmss.group(1)) * 60 + int(m_mmss.group(2)))
+    m_sec = re.search(r"\b(\d+(?:\.\d+)?)\s*(?:s|sec|secs|second|seconds)\b", q)
+    if m_sec:
+        return float(m_sec.group(1))
+    return None
+
+
+def lookup_event_at_time(
+    video_events: list[dict[str, Any]],
+    audio_events: list[dict[str, Any]],
+    target_sec: float,
+) -> str | None:
+    """Find the closest video or audio timeline event around target_sec."""
+    best_dist = float("inf")
+    best_desc: str | None = None
+    for ve in video_events:
+        ts = float(ve.get("timestamp_sec", 0.0))
+        d = abs(ts - target_sec)
+        if d < best_dist:
+            best_dist = d
+            best_desc = f"At {ve.get('time_mmss') or f'{ts}s'} ({ve.get('action_type', 'Video')}): {ve.get('description', '')}"
+    for ae in audio_events:
+        st = float(ae.get("start_raw", 0.0))
+        en = float(ae.get("end_raw", st))
+        d = 0.0 if st <= target_sec <= en else min(abs(st - target_sec), abs(en - target_sec))
+        if d < best_dist:
+            best_dist = d
+            best_desc = f"At {st}s–{en}s ({ae.get('category', 'Audio')}): {ae.get('description', '')}"
+    return best_desc if best_dist <= 5.0 else None
 
 
 CRIME_TAXONOMY: dict[str, tuple[str, ...]] = {

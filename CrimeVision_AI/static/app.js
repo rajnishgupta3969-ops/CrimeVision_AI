@@ -1725,6 +1725,7 @@ function renderTimeline() {
         (item) => `<div class="time-item ${esc(item.source)}">
             <div class="time-head">
               <span class="badge">${esc(item.source)}</span>
+              ${item.certainty ? `<span class="badge">${esc(String(item.certainty).toUpperCase())} (${Math.round((item.confidence_score || 0) * 100)}%)</span>` : ""}
               <b>${esc(fmtDate(item.timestamp))} · ${esc(item.title)}</b>
               ${item.deletable ? `<button class="btn danger sm" data-tl-del="${item.id}">Delete</button>` : ""}
             </div>

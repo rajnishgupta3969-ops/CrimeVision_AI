@@ -17,6 +17,7 @@ from ai_engines import (
     ask_evidence_with_groq,
     chat_with_groq,
     groq_api_key,
+    refine_caption_with_groq,
     resolved_ai_provider,
     resolved_groq_model,
     resolved_groq_whisper_model,
@@ -27,15 +28,25 @@ from celestial import compute_celestial_context
 from forensics import (
     build_offline_analysis_summary,
     build_offline_scenario_hypotheses,
+    categorize_and_deduplicate_audio_events,
     check_multimodal_consistency,
     classify_case_incident,
     compute_audit_hash,
     compute_file_hashes,
     extract_entities,
     extract_offline_facts,
+    lookup_event_at_time,
+    parse_time_from_question,
     read_hex_dump,
     run_local_forensics,
     utc_now_iso,
+)
+from ml_pipeline import (
+    caption_image_blip,
+    classify_scene_clip,
+    detect_objects_rtdetr,
+    ml_capabilities,
+    transcribe_whisper_local,
 )
 from pdf_report import build_case_pdf_report
 
@@ -342,6 +353,17 @@ def build_unified_timeline(case: dict[str, Any], evidence: list[dict[str, Any]],
             "deletable": True,
         })
     items.sort(key=lambda x: str(x.get("timestamp") or ""))
+    for it in items:
+        src = it.get("source") or ""
+        if src in {"INGESTION", "CASE_ANCHOR", "INVESTIGATOR"}:
+            conf, tu = 0.92, "known"
+        elif src in {"VIDEO_ACTION", "AUDIO_EVENT"}:
+            conf, tu = 0.72, "relative"
+        else:
+            conf, tu = 0.50, "unverified"
+        it["confidence_score"] = conf
+        it["certainty"] = "high" if conf >= 0.8 else ("medium" if conf >= 0.6 else "low")
+        it["temporal_uncertainty"] = tu
     return items
 
 
@@ -561,6 +583,64 @@ Return valid JSON ONLY with keys:
         )
 
 
+def _enrich_forensics_with_local_ml(path: Path, mime: str, forensics: dict[str, Any]) -> tuple[str, list[dict[str, Any]]]:
+    """Run optional local RT-DETR, BLIP, and Whisper models if ENABLE_LOCAL_ML=1 and torch is installed."""
+    local_transcript = ""
+    local_audio_events: list[dict[str, Any]] = []
+    if mime.startswith("image/"):
+        det, _ = detect_objects_rtdetr(path)
+        clip_loc, _ = classify_scene_clip(path)
+        cap, _ = caption_image_blip(path)
+        if det or cap or clip_loc:
+            sc = dict(forensics.get("scene_analysis") or {})
+            if det:
+                sc.update(det)
+            if clip_loc:
+                sc["location_inference"] = clip_loc
+            if cap:
+                refined = refine_caption_with_groq(cap)
+                sc["caption"] = refined
+                sc["blip_caption"] = cap
+            forensics["scene_analysis"] = sc
+    elif mime.startswith("video/"):
+        agg_objs: list[str] = []
+        max_people = 0
+        all_weapons: list[str] = []
+        frame_captions: list[dict[str, Any]] = []
+        for kf in (forensics.get("keyframes") or [])[:4]:
+            kf_name = str(kf.get("url") or "").split("/")[-1]
+            kf_path = ARTIFACTS / kf_name
+            if not kf_name or not kf_path.exists():
+                continue
+            det, _ = detect_objects_rtdetr(kf_path)
+            cap, _ = caption_image_blip(kf_path)
+            if det:
+                for lbl in det.get("objects_detected") or []:
+                    if lbl not in agg_objs:
+                        agg_objs.append(lbl)
+                max_people = max(max_people, int(det.get("people_count_estimate") or 0))
+                all_weapons.extend(det.get("weapon_indicators") or [])
+            if cap:
+                frame_captions.append({"timestamp_sec": kf.get("timestamp_sec", 0), "caption": cap})
+        if agg_objs or frame_captions:
+            sc = dict(forensics.get("scene_analysis") or {})
+            sc["objects_detected"] = agg_objs
+            sc["objects_count"] = len(agg_objs)
+            sc["people_count_estimate"] = str(max_people)
+            sc["weapon_indicators"] = all_weapons
+            sc["weapons_count"] = len(all_weapons)
+            if frame_captions:
+                sc["caption"] = refine_caption_with_groq(frame_captions[0]["caption"])
+                forensics["frame_captions"] = frame_captions
+            forensics["scene_analysis"] = sc
+    elif mime.startswith("audio/"):
+        t_txt, t_segs, _ = transcribe_whisper_local(path)
+        if t_txt:
+            local_transcript = t_txt
+            local_audio_events = t_segs
+    return local_transcript, local_audio_events
+
+
 def analyze_evidence_ai(
     path: Path,
     mime: str,
@@ -568,7 +648,8 @@ def analyze_evidence_ai(
     forensics: dict[str, Any],
     focus_prompt: str = "",
 ) -> dict[str, Any]:
-    """Route multimodal analysis, object detection, captioning, and Whisper transcription across Gemini & Groq."""
+    """Route multimodal analysis, object detection, captioning, and Whisper transcription across Gemini, Groq & optional local ML."""
+    local_tr, local_ae = _enrich_forensics_with_local_ml(path, mime, forensics)
     provider = resolved_ai_provider()
     has_gemini = bool((os.getenv("GEMINI_API_KEY") or "").strip())
     has_groq = bool(groq_api_key())
@@ -576,36 +657,54 @@ def analyze_evidence_ai(
     if provider == "groq" or (provider == "auto" and has_groq and not has_gemini):
         res, err = analyze_with_groq(path, mime, case_title, forensics, ARTIFACTS, focus_prompt=focus_prompt)
         if res:
+            if local_tr and not res.get("transcript"):
+                res["transcript"] = local_tr
+            if local_ae and not res.get("audio_events"):
+                res["audio_events"] = local_ae
             return res
         if has_gemini and provider == "auto":
             return analyze_with_gemini(path, mime, case_title, forensics, focus_prompt=focus_prompt)
-        return build_offline_analysis_summary(path.name, mime, forensics, err or "Groq unavailable.")
-
-    if has_gemini:
+        out = build_offline_analysis_summary(path.name, mime, forensics, err or "Groq unavailable.")
+    elif has_gemini:
         res = analyze_with_gemini(path, mime, case_title, forensics, focus_prompt=focus_prompt)
         if res.get("status") == "analyzed":
-            if mime.startswith("audio/") and not res.get("transcript") and has_groq:
-                t_text, t_segs, t_lang, _ = transcribe_audio_with_groq(path, mime)
-                if t_text:
-                    res["transcript"] = t_text
-                if t_segs:
-                    res["audio_events"] = t_segs
-                if t_lang:
-                    res["detected_language"] = t_lang
+            if mime.startswith("audio/") and not res.get("transcript"):
+                if has_groq:
+                    t_text, t_segs, t_lang, _ = transcribe_audio_with_groq(path, mime)
+                    if t_text:
+                        res["transcript"] = t_text
+                    if t_segs:
+                        res["audio_events"] = categorize_and_deduplicate_audio_events(t_segs)
+                    if t_lang:
+                        res["detected_language"] = t_lang
+                elif local_tr:
+                    res["transcript"] = local_tr
+                    if local_ae:
+                        res["audio_events"] = categorize_and_deduplicate_audio_events(local_ae)
             return res
         if has_groq and provider == "auto":
             gres, _ = analyze_with_groq(path, mime, case_title, forensics, ARTIFACTS, focus_prompt=focus_prompt)
             if gres:
                 return gres
-        return res
-
-    if has_groq:
+        out = res
+    elif has_groq:
         res, err = analyze_with_groq(path, mime, case_title, forensics, ARTIFACTS, focus_prompt=focus_prompt)
         if res:
             return res
-        return build_offline_analysis_summary(path.name, mime, forensics, err or "Groq unavailable.")
+        out = build_offline_analysis_summary(path.name, mime, forensics, err or "Groq unavailable.")
+    else:
+        out = build_offline_analysis_summary(path.name, mime, forensics, "No cloud AI key configured (Gemini/Groq).")
 
-    return build_offline_analysis_summary(path.name, mime, forensics, "No cloud AI key configured (Gemini/Groq).")
+    if local_tr and not out.get("transcript"):
+        out["transcript"] = local_tr
+        out["facts"] = extract_offline_facts(local_tr, forensics)
+        out["location_inference"] = out["facts"].get("location_inference", "Unspecified Environment")
+        out["scenario_hypotheses"] = build_offline_scenario_hypotheses(path.name, forensics.get("kind", "audio"), forensics, out["facts"])
+    elif (forensics.get("scene_analysis") or {}).get("location_inference"):
+        out["location_inference"] = forensics["scene_analysis"]["location_inference"]
+    if local_ae and not out.get("audio_events"):
+        out["audio_events"] = categorize_and_deduplicate_audio_events(local_ae)
+    return out
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -617,6 +716,7 @@ def home() -> str:
 def health() -> dict[str, Any]:
     client, err = gemini_client()
     groq_on = bool(groq_api_key())
+    ml_info = ml_capabilities()
     return {
         "ok": True,
         "ai_provider": resolved_ai_provider(),
@@ -627,6 +727,7 @@ def health() -> dict[str, Any]:
         "groq_enabled": groq_on,
         "groq_model": resolved_groq_model(),
         "groq_whisper_model": resolved_groq_whisper_model(),
+        "ml_local": ml_info,
         "capabilities": {
             "sha256_custody": True,
             "exif_gps": True,
@@ -638,6 +739,7 @@ def health() -> dict[str, Any]:
             "threejs_3d_graph": True,
             "groq_llm": groq_on,
             "groq_whisper": groq_on,
+            "local_pytorch_ml": ml_info["ready"],
         },
     }
 
@@ -1227,6 +1329,12 @@ def ask_single_evidence(case_id: str, evidence_id: str, payload: dict[str, Any])
         "entities": forensics_obj.get("entities") or {},
     }
 
+    detected_sec = parse_time_from_question(question)
+    if detected_sec is not None:
+        timed_hit = lookup_event_at_time(ev_summary["video_events"], ev_summary["audio_events"], detected_sec)
+        if timed_hit:
+            return {"answer": f"[{ev_row['filename']}] {timed_hit} (Verify against media playback.)"}
+
     provider = resolved_ai_provider()
     has_groq = bool(groq_api_key())
     client, _ = gemini_client()
@@ -1599,10 +1707,22 @@ def chat(case_id: str, payload: dict[str, Any]) -> dict[str, str]:
             "analysis": e.get("analysis_obj") or {},
         })
 
+    detected_sec = parse_time_from_question(question)
+    timed_matches: list[str] = []
+    if detected_sec is not None:
+        for e in ev:
+            hit = lookup_event_at_time(
+                (e.get("forensics") or {}).get("video_events") or [],
+                (e.get("analysis_obj") or {}).get("audio_events") or (e.get("forensics") or {}).get("audio_events") or [],
+                detected_sec,
+            )
+            if hit:
+                timed_matches.append(f"• {e['filename']}: {hit}")
+
     provider = resolved_ai_provider()
     has_groq = bool(groq_api_key())
     client, err_reason = gemini_client()
-    answer: str | None = None
+    answer: str | None = "\n".join(["Temporal Evidence Lookup:", *timed_matches, "\nVerify directly against original playback."]) if timed_matches else None
 
     if (provider == "groq" or (provider == "auto" and has_groq and not client)) and has_groq:
         answer, g_err = chat_with_groq(case_dict, context, [dict(x) for x in reversed(history)], question)

@@ -1,0 +1,8 @@
+# Optional local deep-learning stack for high-RAM / GPU machines (NOT included in Render free-tier build).
+# Install locally with: pip install -r CrimeVision_AI/requirements-ml.txt
+# Enable in .env with: ENABLE_LOCAL_ML=1
+torch>=2.1.2
+torchvision>=0.16.2
+transformers>=4.40.0
+accelerate>=0.25.0
+sentencepiece>=0.1.99

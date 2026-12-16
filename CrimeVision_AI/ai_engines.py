@@ -11,6 +11,8 @@ from typing import Any
 
 from PIL import Image
 
+from forensics import categorize_and_deduplicate_audio_events
+
 GROQ_BASE_URL = "https://api.groq.com/openai/v1"
 
 
@@ -208,7 +210,7 @@ Return valid JSON ONLY with keys:
     elif mime.startswith("video/"):
         kfs = [kf.get("url", "").split("/")[-1] for kf in (forensics.get("keyframes") or []) if kf.get("url")]
         frame_parts = []
-        for kf_name in kfs[:2]:
+        for kf_name in kfs[:4]:
             kf_path = artifacts_dir / kf_name
             if kf_path.exists():
                 uri = _encode_image_data_uri(kf_path, max_dim=960)
@@ -266,9 +268,9 @@ Return valid JSON ONLY with keys:
         if not isinstance(parsed.get("translations"), dict):
             parsed["translations"] = {}
         if whisper_segments:
-            parsed["audio_events"] = whisper_segments
+            parsed["audio_events"] = categorize_and_deduplicate_audio_events(whisper_segments)
         elif forensics.get("audio_events"):
-            parsed["audio_events"] = forensics["audio_events"]
+            parsed["audio_events"] = categorize_and_deduplicate_audio_events(forensics["audio_events"])
         scene = parsed.get("scene_analysis") if isinstance(parsed.get("scene_analysis"), dict) else {}
         if forensics.get("scene_analysis"):
             scene = {**forensics["scene_analysis"], **scene}
@@ -402,3 +404,39 @@ def ask_evidence_with_groq(ev_summary: dict[str, Any], question: str) -> tuple[s
         return ans or "Information not found in this evidence record.", None
     except Exception as e:
         return None, f"Groq API error: {str(e)[:180]}"
+
+
+def refine_caption_with_groq(raw_caption: str) -> str:
+    """Refine a raw BLIP/OpenCV caption into a concise 2-line forensic summary via Groq LLM."""
+    key = groq_api_key()
+    if not key or not raw_caption.strip():
+        return raw_caption
+    model_used = resolved_groq_model()
+    prompt = (
+        "Refine the following raw image caption into a professional forensic summary.\n"
+        "STRUCTURE:\n"
+        "Line 1: Summary Type: [Brief Category: e.g., Surveillance/Theft/Evidence/Scene]\n"
+        "Line 2: Brief Description: [Concise description of the scene]\n\n"
+        f"Raw Caption: {raw_caption.strip()}\n\n"
+        "Return ONLY the refined two-line summary."
+    )
+    try:
+        body = json.dumps({
+            "model": model_used,
+            "messages": [{"role": "user", "content": prompt}],
+            "temperature": 0.1,
+            "max_tokens": 180,
+        }).encode("utf-8")
+        status, resp_text = _http_post(
+            f"{GROQ_BASE_URL}/chat/completions",
+            {"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+            body,
+            timeout=30.0,
+        )
+        if status >= 400:
+            return raw_caption
+        data = json.loads(resp_text)
+        refined = str((((data.get("choices") or [{}])[0]).get("message") or {}).get("content") or "").strip()
+        return refined or raw_caption
+    except Exception:
+        return raw_caption
