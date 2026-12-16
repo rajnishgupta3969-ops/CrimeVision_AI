@@ -12,13 +12,27 @@ from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from ai_engines import (
+    analyze_with_groq,
+    ask_evidence_with_groq,
+    chat_with_groq,
+    groq_api_key,
+    resolved_ai_provider,
+    resolved_groq_model,
+    resolved_groq_whisper_model,
+    transcribe_audio_with_groq,
+    translate_text_with_groq,
+)
 from celestial import compute_celestial_context
 from forensics import (
     build_offline_analysis_summary,
+    build_offline_scenario_hypotheses,
+    check_multimodal_consistency,
     classify_case_incident,
     compute_audit_hash,
     compute_file_hashes,
     extract_entities,
+    extract_offline_facts,
     read_hex_dump,
     run_local_forensics,
     utc_now_iso,
@@ -296,6 +310,18 @@ def build_unified_timeline(case: dict[str, Any], evidence: list[dict[str, Any]],
                     "evidence_id": e["id"],
                     "deletable": False,
                 })
+        a_obj = e.get("analysis_obj") or {}
+        audio_evs = a_obj.get("audio_events") or f.get("audio_events") or []
+        for idx_ae, aev in enumerate(audio_evs[:8]):
+            items.append({
+                "id": f"ae-{e['id']}-{idx_ae}",
+                "timestamp": f"{e['uploaded_at'][:19]}+{aev.get('start_raw', 0)}s",
+                "source": "AUDIO_EVENT",
+                "title": f"{aev.get('category', 'Audio Event')} @ {aev.get('start_raw', 0)}s–{aev.get('end_raw', 0)}s — {e['filename']}",
+                "detail": aev.get("description") or "",
+                "evidence_id": e["id"],
+                "deletable": False,
+            })
         items.append({
             "id": f"ingest-{e['id']}",
             "timestamp": e["uploaded_at"],
@@ -451,6 +477,7 @@ Strict forensic rules:
 - Do NOT invent timestamps or events outside what is directly visible/audible/written.
 - Separate direct observations from tentative investigative leads.
 Return valid JSON ONLY with keys:
+- "caption" (concise 1-sentence visual/audio/document description)
 - "summary" (concise string)
 - "observations" (array of strings, specific observable details)
 - "possible_relevance" (array of strings, marked as unverified leads)
@@ -458,7 +485,11 @@ Return valid JSON ONLY with keys:
 - "suggested_tags" (array of 1-4 short category tags)
 - "crime_category" (one of: "Robbery / Burglary", "Assault / Altercation", "Traffic / Accident", "Cyber / Intrusion", "Trespass / Tampering", "Vandalism / Property Damage", "Unclassified")
 - "transcript" (verbatim audio/video speech transcript if spoken words exist, else empty string)
-- "scene_analysis" (object with keys: "objects_detected" (array of strings), "people_count_estimate" (string, never name anyone), "weapon_indicators" (array of strings, only if clearly observable and marked 'requires verification'))"""
+- "location_inference" (inferred scene/soundscape environment e.g. "Road / Street", "Bedroom / Residential", "Warehouse / Industrial", "Office / Commercial", or "Unspecified Environment")
+- "facts" (object with keys: "who" (array), "where" (array), "when" (array), "actions" (array), "suspect_description" (string, clothing/appearance cues without naming anyone))
+- "scenario_hypotheses" (array of 3 tentative scenario hypothesis strings marked as unverified leads)
+- "translations" (if transcript is non-empty, object with keys "en", "hi", "te", "fr" giving English, Hindi, Telugu, and French translations of the transcript; else {{}})
+- "scene_analysis" (object with keys: "objects_detected" (array of strings), "people_count_estimate" (string, never name anyone), "weapon_indicators" (array of strings, only if clearly observable and marked 'requires verification'), "actions_detected" (array of observable action strings))"""
 
     try:
         # For text/log/JSON/CSV files, pass text directly if small or upload file for media/PDF
@@ -489,15 +520,32 @@ Return valid JSON ONLY with keys:
             }
         parsed["status"] = "analyzed"
         parsed["model"] = model_name
+        parsed.setdefault("caption", "")
         parsed.setdefault("observations", [])
         parsed.setdefault("possible_relevance", [])
         parsed.setdefault("limitations", [])
         parsed.setdefault("suggested_tags", [])
         parsed.setdefault("transcript", "")
         parsed.setdefault("crime_category", "Unclassified")
+        local_facts = extract_offline_facts(parsed.get("transcript", ""), forensics)
+        if not isinstance(parsed.get("facts"), dict):
+            parsed["facts"] = local_facts
+        if not parsed.get("location_inference"):
+            parsed["location_inference"] = parsed["facts"].get("location_inference") or local_facts.get("location_inference", "Unspecified Environment")
+        if not parsed.get("scenario_hypotheses"):
+            parsed["scenario_hypotheses"] = build_offline_scenario_hypotheses(path.name, forensics.get("kind", "file"), forensics, parsed["facts"])
+        if forensics.get("audio_events") and not parsed.get("audio_events"):
+            parsed["audio_events"] = forensics["audio_events"]
+        if not isinstance(parsed.get("translations"), dict):
+            parsed["translations"] = {}
         scene = parsed.get("scene_analysis") if isinstance(parsed.get("scene_analysis"), dict) else {}
         if forensics.get("scene_analysis"):
             scene = {**forensics["scene_analysis"], **scene}
+        scene.setdefault("objects_count", len(scene.get("objects_detected") or []))
+        scene.setdefault("weapons_count", len(scene.get("weapon_indicators") or []))
+        scene.setdefault("actions_detected", [])
+        if parsed.get("caption") and not scene.get("caption"):
+            scene["caption"] = parsed["caption"]
         parsed["scene_analysis"] = scene
         # Merge local tampering signals so they are never hidden
         for sig in forensics.get("tampering_signals") or []:
@@ -513,6 +561,53 @@ Return valid JSON ONLY with keys:
         )
 
 
+def analyze_evidence_ai(
+    path: Path,
+    mime: str,
+    case_title: str,
+    forensics: dict[str, Any],
+    focus_prompt: str = "",
+) -> dict[str, Any]:
+    """Route multimodal analysis, object detection, captioning, and Whisper transcription across Gemini & Groq."""
+    provider = resolved_ai_provider()
+    has_gemini = bool((os.getenv("GEMINI_API_KEY") or "").strip())
+    has_groq = bool(groq_api_key())
+
+    if provider == "groq" or (provider == "auto" and has_groq and not has_gemini):
+        res, err = analyze_with_groq(path, mime, case_title, forensics, ARTIFACTS, focus_prompt=focus_prompt)
+        if res:
+            return res
+        if has_gemini and provider == "auto":
+            return analyze_with_gemini(path, mime, case_title, forensics, focus_prompt=focus_prompt)
+        return build_offline_analysis_summary(path.name, mime, forensics, err or "Groq unavailable.")
+
+    if has_gemini:
+        res = analyze_with_gemini(path, mime, case_title, forensics, focus_prompt=focus_prompt)
+        if res.get("status") == "analyzed":
+            if mime.startswith("audio/") and not res.get("transcript") and has_groq:
+                t_text, t_segs, t_lang, _ = transcribe_audio_with_groq(path, mime)
+                if t_text:
+                    res["transcript"] = t_text
+                if t_segs:
+                    res["audio_events"] = t_segs
+                if t_lang:
+                    res["detected_language"] = t_lang
+            return res
+        if has_groq and provider == "auto":
+            gres, _ = analyze_with_groq(path, mime, case_title, forensics, ARTIFACTS, focus_prompt=focus_prompt)
+            if gres:
+                return gres
+        return res
+
+    if has_groq:
+        res, err = analyze_with_groq(path, mime, case_title, forensics, ARTIFACTS, focus_prompt=focus_prompt)
+        if res:
+            return res
+        return build_offline_analysis_summary(path.name, mime, forensics, err or "Groq unavailable.")
+
+    return build_offline_analysis_summary(path.name, mime, forensics, "No cloud AI key configured (Gemini/Groq).")
+
+
 @app.get("/", response_class=HTMLResponse)
 def home() -> str:
     return (ROOT / "static" / "index.html").read_text(encoding="utf-8")
@@ -521,12 +616,17 @@ def home() -> str:
 @app.get("/api/health")
 def health() -> dict[str, Any]:
     client, err = gemini_client()
+    groq_on = bool(groq_api_key())
     return {
         "ok": True,
+        "ai_provider": resolved_ai_provider(),
         "gemini_enabled": bool(os.getenv("GEMINI_API_KEY")),
         "gemini_sdk_ready": client is not None,
         "gemini_message": err or "Connected",
         "model": resolved_gemini_model(),
+        "groq_enabled": groq_on,
+        "groq_model": resolved_groq_model(),
+        "groq_whisper_model": resolved_groq_whisper_model(),
         "capabilities": {
             "sha256_custody": True,
             "exif_gps": True,
@@ -535,12 +635,19 @@ def health() -> dict[str, Any]:
             "audio_waveform": True,
             "document_entities": True,
             "link_graph": True,
+            "threejs_3d_graph": True,
+            "groq_llm": groq_on,
+            "groq_whisper": groq_on,
         },
     }
 
 
 @app.post("/api/settings")
 def update_settings(payload: dict[str, Any]) -> dict[str, Any]:
+    provider = str(payload.get("ai_provider", "")).strip().lower()
+    if provider in {"auto", "gemini", "groq"}:
+        os.environ["AI_PROVIDER"] = provider
+
     api_key = str(payload.get("gemini_api_key", "")).strip()
     model = str(payload.get("gemini_model", "")).strip() or "gemini-4-hydrogen"
     if api_key:
@@ -549,20 +656,36 @@ def update_settings(payload: dict[str, Any]) -> dict[str, Any]:
         os.environ.pop("GEMINI_API_KEY", None)
     os.environ["GEMINI_MODEL"] = model
 
+    groq_key = str(payload.get("groq_api_key", "")).strip()
+    groq_model = str(payload.get("groq_model", "")).strip() or resolved_groq_model()
+    if groq_key:
+        os.environ["GROQ_API_KEY"] = groq_key
+    elif payload.get("clear_key"):
+        os.environ.pop("GROQ_API_KEY", None)
+    os.environ["GROQ_MODEL"] = groq_model
+
     env_path = ROOT / ".env"
     lines = [
+        f"AI_PROVIDER={resolved_ai_provider()}",
         f"GEMINI_API_KEY={os.environ.get('GEMINI_API_KEY', '')}",
         f"GEMINI_MODEL={resolved_gemini_model()}",
+        f"GROQ_API_KEY={os.environ.get('GROQ_API_KEY', '')}",
+        f"GROQ_MODEL={resolved_groq_model()}",
         f"MAX_UPLOAD_MB={MAX_MB}",
     ]
     env_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     client, err = gemini_client()
+    groq_on = bool(groq_api_key())
     return {
         "ok": True,
+        "ai_provider": resolved_ai_provider(),
         "gemini_enabled": bool(os.getenv("GEMINI_API_KEY")),
         "gemini_sdk_ready": client is not None,
         "gemini_message": err or "Connected",
         "model": resolved_gemini_model(),
+        "groq_enabled": groq_on,
+        "groq_model": resolved_groq_model(),
+        "groq_whisper_model": resolved_groq_whisper_model(),
     }
 
 
@@ -711,6 +834,7 @@ def get_case(case_id: str) -> dict[str, Any]:
         board = {}
     celestial = compute_celestial_context(case.get("incident_date") or case.get("created_at"))
     classification = classify_case_incident(case, ev)
+    consistency = check_multimodal_consistency(ev)
     sync_json_store()
     return {
         "case": case,
@@ -724,6 +848,7 @@ def get_case(case_id: str) -> dict[str, Any]:
         "analytics": analytics,
         "celestial": celestial,
         "classification": classification,
+        "consistency": consistency,
         "board": board,
     }
 
@@ -934,7 +1059,7 @@ async def upload_evidence(case_id: str, files: list[UploadFile] = File(...)) -> 
 
         forensics = run_local_forensics(path, mime, ARTIFACTS, eid)
         hashes = forensics.get("hashes", {})
-        analysis = analyze_with_gemini(path, mime, case_title, forensics)
+        analysis = analyze_evidence_ai(path, mime, case_title, forensics)
         status = analysis.get("status", "local_forensics_only")
         auto_tags = ", ".join(str(t) for t in (analysis.get("suggested_tags") or [])[:4])
         transcript_text = str(analysis.get("transcript") or "")
@@ -989,12 +1114,13 @@ def reanalyze_evidence(case_id: str, evidence_id: str, payload: dict[str, Any] |
         raise HTTPException(404, "Stored evidence file is missing on disk")
 
     forensics = run_local_forensics(path, ev_row["media_type"], ARTIFACTS, evidence_id)
-    analysis = analyze_with_gemini(path, ev_row["media_type"], case_row["title"], forensics, focus_prompt=focus)
+    analysis = analyze_evidence_ai(path, ev_row["media_type"], case_row["title"], forensics, focus_prompt=focus)
     status = analysis.get("status", "local_forensics_only")
+    transcript_text = str(analysis.get("transcript") or ev_row["transcript"] or "")
     with db() as c:
         c.execute(
-            "UPDATE evidence SET forensics_json=?, analysis=?, status=? WHERE id=?",
-            (json.dumps(forensics, ensure_ascii=False), json.dumps(analysis, ensure_ascii=False), status, evidence_id),
+            "UPDATE evidence SET forensics_json=?, analysis=?, status=?, transcript=? WHERE id=?",
+            (json.dumps(forensics, ensure_ascii=False), json.dumps(analysis, ensure_ascii=False), status, transcript_text, evidence_id),
         )
     log_audit(
         case_id,
@@ -1003,6 +1129,143 @@ def reanalyze_evidence(case_id: str, evidence_id: str, payload: dict[str, Any] |
         actor=case_row["investigator"] or "Investigator",
     )
     return {"ok": True, "status": status, "analysis": analysis, "forensics": forensics}
+
+
+@app.post("/api/cases/{case_id}/evidence/{evidence_id}/translate")
+def translate_evidence_transcript(case_id: str, evidence_id: str, payload: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Translate an evidence transcript into English, Hindi, Telugu, and French."""
+    payload = payload or {}
+    with db() as c:
+        ev_row = c.execute("SELECT * FROM evidence WHERE id=? AND case_id=?", (evidence_id, case_id)).fetchone()
+    if not ev_row:
+        raise HTTPException(404, "Evidence not found")
+
+    try:
+        analysis = json.loads(ev_row["analysis"] or "{}")
+    except Exception:
+        analysis = {}
+    text = str(payload.get("text") or ev_row["transcript"] or analysis.get("transcript") or "").strip()
+    if not text:
+        raise HTTPException(400, "No transcript text available to translate")
+
+    provider = resolved_ai_provider()
+    has_groq = bool(groq_api_key())
+    client, _ = gemini_client()
+    translations: dict[str, str] | None = None
+    note = ""
+
+    if (provider == "groq" or (provider == "auto" and has_groq and not client)) and has_groq:
+        translations, err = translate_text_with_groq(text)
+        if err:
+            note = err
+    if translations is None and client and provider != "groq":
+        try:
+            prompt = (
+                "Translate this forensic witness transcript into English (en), Hindi (hi), Telugu (te), and French (fr). "
+                "Return valid JSON ONLY with keys \"en\", \"hi\", \"te\", \"fr\".\n\n" + text[:4000]
+            )
+            r = client.models.generate_content(model=resolved_gemini_model(), contents=prompt)
+            raw = (getattr(r, "text", None) or "").strip()
+            start, end = raw.find("{"), raw.rfind("}")
+            if start >= 0 and end > start:
+                obj = json.loads(raw[start : end + 1])
+                translations = {lang: str(obj.get(lang) or text) for lang in ("en", "hi", "te", "fr")}
+        except Exception as e:
+            note = f"Gemini translation error: {str(e)[:150]}"
+    if translations is None and has_groq and provider == "auto":
+        translations, err = translate_text_with_groq(text)
+        if err:
+            note = err
+
+    if translations is None:
+        translations = {
+            "en": text,
+            "hi": f"[Cloud AI key needed for Hindi translation] Original: {text}",
+            "te": f"[Cloud AI key needed for Telugu translation] Original: {text}",
+            "fr": f"[Cloud AI key needed for French translation] Original: {text}",
+        }
+
+    analysis["translations"] = translations
+    with db() as c:
+        c.execute("UPDATE evidence SET analysis=? WHERE id=?", (json.dumps(analysis, ensure_ascii=False), evidence_id))
+    return {"ok": True, "translations": translations, "note": note}
+
+
+@app.post("/api/cases/{case_id}/evidence/{evidence_id}/ask")
+def ask_single_evidence(case_id: str, evidence_id: str, payload: dict[str, Any]) -> dict[str, str]:
+    """Answer an investigator question strictly grounded in one evidence item."""
+    question = str(payload.get("message", "")).strip()
+    if not question:
+        raise HTTPException(400, "Question is required")
+    with db() as c:
+        ev_row = c.execute("SELECT * FROM evidence WHERE id=? AND case_id=?", (evidence_id, case_id)).fetchone()
+    if not ev_row:
+        raise HTTPException(404, "Evidence not found")
+
+    try:
+        forensics_obj = json.loads(ev_row["forensics_json"] or "{}")
+    except Exception:
+        forensics_obj = {}
+    try:
+        analysis_obj = json.loads(ev_row["analysis"] or "{}")
+    except Exception:
+        analysis_obj = {}
+
+    ev_summary = {
+        "filename": ev_row["filename"],
+        "media_type": ev_row["media_type"],
+        "verification_status": ev_row["verification_status"],
+        "transcript": ev_row["transcript"] or analysis_obj.get("transcript") or "",
+        "location_inference": analysis_obj.get("location_inference") or "",
+        "facts": analysis_obj.get("facts") or {},
+        "scene_analysis": analysis_obj.get("scene_analysis") or forensics_obj.get("scene_analysis") or {},
+        "video_events": forensics_obj.get("video_events") or [],
+        "audio_events": analysis_obj.get("audio_events") or forensics_obj.get("audio_events") or [],
+        "scenario_hypotheses": analysis_obj.get("scenario_hypotheses") or [],
+        "summary": analysis_obj.get("summary") or "",
+        "observations": analysis_obj.get("observations") or [],
+        "entities": forensics_obj.get("entities") or {},
+    }
+
+    provider = resolved_ai_provider()
+    has_groq = bool(groq_api_key())
+    client, _ = gemini_client()
+    answer: str | None = None
+
+    if (provider == "groq" or (provider == "auto" and has_groq and not client)) and has_groq:
+        answer, _ = ask_evidence_with_groq(ev_summary, question)
+    if answer is None and client and provider != "groq":
+        try:
+            prompt = (
+                "Answer ONLY from this forensic evidence item. If unknown, say so. "
+                "End with a brief human-verification note.\n\n"
+                f"Evidence: {json.dumps(ev_summary, ensure_ascii=False)[:14000]}\nQuestion: {question}"
+            )
+            r = client.models.generate_content(model=resolved_gemini_model(), contents=prompt)
+            answer = (getattr(r, "text", None) or "").strip() or None
+        except Exception:
+            answer = None
+    if answer is None and has_groq and provider == "auto":
+        answer, _ = ask_evidence_with_groq(ev_summary, question)
+
+    if not answer:
+        sc = ev_summary["scene_analysis"]
+        objs = ", ".join(sc.get("objects_detected") or []) or "none detected"
+        parts = [f"[{ev_row['filename']}] {ev_summary['summary']}"]
+        ql = question.lower()
+        if any(w in ql for w in ("object", "seen", "detect", "weapon", "person", "people", "count")):
+            parts.append(
+                f"Objects: {objs} (count={sc.get('objects_count', 0)}), "
+                f"Persons={sc.get('people_count_estimate', '0')}, Weapons={sc.get('weapons_count', 0)}."
+            )
+        if ev_summary["location_inference"] and ev_summary["location_inference"] != "Unspecified Environment":
+            parts.append(f"Location Inference: {ev_summary['location_inference']}.")
+        if ev_summary["transcript"]:
+            parts.append(f"Transcript: {ev_summary['transcript'][:400]}")
+        parts.append("Note: Local deterministic response — verify against original file.")
+        answer = " ".join(parts)
+
+    return {"answer": answer}
 
 
 @app.patch("/api/cases/{case_id}/evidence/{evidence_id}")
@@ -1270,16 +1533,21 @@ def answer_offline_forensic_query(case: dict[str, Any], ev: list[dict[str, Any]]
         if hyps:
             lines.append(f"• Corroborate or rule out {len(hyps)} active investigative lead(s).")
 
-    elif any(w in ql for w in ("entity", "ip", "email", "phone", "gps", "location", "map", "transcript", "audio", "witness")):
+    elif any(w in ql for w in ("entity", "entities", "ip", "email", "phone", "gps", "location", "soundscape", "map", "transcript", "audio", "witness", "suspect", "who", "where")):
         lines.append("\nExtracted Observables, Locations & Transcripts:")
         for e in ev:
             f = e.get("forensics") or {}
+            a = e.get("analysis_obj") or {}
             if f.get("gps"):
                 lines.append(f"• {e['filename']} GPS: {f['gps']['lat']}, {f['gps']['lon']}")
+            if a.get("location_inference") and a.get("location_inference") != "Unspecified Environment":
+                lines.append(f"• {e['filename']} Location Inference: {a['location_inference']}")
+            if (a.get("facts") or {}).get("suspect_description"):
+                lines.append(f"• {e['filename']} Suspect Cues: {a['facts']['suspect_description']}")
             if f.get("entities"):
                 for k, vals in f["entities"].items():
                     lines.append(f"• {e['filename']} [{k}]: {', '.join(vals[:5])}")
-            tr = e.get("transcript") or (e.get("analysis_obj") or {}).get("transcript")
+            tr = e.get("transcript") or a.get("transcript")
             if tr:
                 lines.append(f"• {e['filename']} Transcript: {tr}")
 
@@ -1331,12 +1599,17 @@ def chat(case_id: str, payload: dict[str, Any]) -> dict[str, str]:
             "analysis": e.get("analysis_obj") or {},
         })
 
+    provider = resolved_ai_provider()
+    has_groq = bool(groq_api_key())
     client, err_reason = gemini_client()
-    if not client:
-        timeline = build_unified_timeline(case_dict, ev, [dict(x) for x in manual_tl])
-        anomalies = detect_case_anomalies(ev)
-        answer = answer_offline_forensic_query(case_dict, ev, timeline, [dict(h) for h in hyps], anomalies, question, err_reason or "Offline mode")
-    else:
+    answer: str | None = None
+
+    if (provider == "groq" or (provider == "auto" and has_groq and not client)) and has_groq:
+        answer, g_err = chat_with_groq(case_dict, context, [dict(x) for x in reversed(history)], question)
+        if not answer:
+            err_reason = g_err or "Groq unavailable"
+
+    if answer is None and client and provider != "groq":
         model_name = resolved_gemini_model()
         prompt = f"""You are CrimeVision AI, a rigorous, cautious forensic evidence assistant.
 Case metadata: {dict(case)}
@@ -1351,9 +1624,19 @@ Instructions:
 - End with a concise human-verification reminder."""
         try:
             r = client.models.generate_content(model=model_name, contents=prompt)
-            answer = (getattr(r, "text", None) or "I could not generate an answer.").strip()
+            answer = (getattr(r, "text", None) or "").strip() or None
         except Exception as e:
-            answer = f"AI service error: {str(e)[:250]}. Your question has been saved to the case log."
+            err_reason = f"Gemini service error: {str(e)[:200]}"
+
+    if answer is None and has_groq and provider == "auto":
+        answer, g_err = chat_with_groq(case_dict, context, [dict(x) for x in reversed(history)], question)
+        if not answer and g_err:
+            err_reason = g_err
+
+    if not answer:
+        timeline = build_unified_timeline(case_dict, ev, [dict(x) for x in manual_tl])
+        anomalies = detect_case_anomalies(ev)
+        answer = answer_offline_forensic_query(case_dict, ev, timeline, [dict(h) for h in hyps], anomalies, question, err_reason or "Offline mode")
 
     with db() as c:
         c.execute("INSERT INTO messages(case_id,role,content,created_at) VALUES(?,?,?,?)", (case_id, "assistant", answer, utc_now_iso()))

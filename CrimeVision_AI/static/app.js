@@ -6,6 +6,8 @@ let selectedEvidenceId = null;
 let timelineFilter = "ALL";
 let graphAnimId = null;
 let graphSim = null;
+let graphMode = "2d";
+let graph3dCleanup = null;
 let sfxEnabled = localStorage.getItem("cv_sfx") !== "off";
 let audioCtx = null;
 let connectMode = false;
@@ -295,6 +297,7 @@ $("homeNav").onclick = () => {
   currentCase = null;
   selectedEvidenceId = null;
   if (graphAnimId) cancelAnimationFrame(graphAnimId);
+  if (graph3dCleanup) { graph3dCleanup(); graph3dCleanup = null; }
   $("workspace").classList.add("hidden");
   $("overview").classList.remove("hidden");
   $("pageTitle").textContent = "Command Center";
@@ -334,9 +337,19 @@ async function loadHome() {
   $("rankXp").textContent = `${verifiedEv}/${totalEv} verified`;
   $("rankBarFill").style.width = `${Math.min(100, Math.max(12, (score / 25) * 100))}%`;
 
-  const aiOn = health.gemini_enabled && health.gemini_sdk_ready;
-  $("statAI").textContent = aiOn ? "GEMINI AI" : "LOCAL LAB";
-  $("aiHint").textContent = aiOn ? `Model: ${health.model}` : "EXIF · ELA · HEX · SHA-256";
+  const geminiOn = health.gemini_enabled && health.gemini_sdk_ready;
+  const groqOn = Boolean(health.groq_enabled);
+  const prov = health.ai_provider || "auto";
+  if (groqOn && (prov === "groq" || !geminiOn)) {
+    $("statAI").textContent = "GROQ + WHISPER";
+    $("aiHint").textContent = `${health.groq_model || "llama-3.3-70b"}`;
+  } else if (geminiOn) {
+    $("statAI").textContent = groqOn ? "GEMINI + GROQ" : "GEMINI AI";
+    $("aiHint").textContent = `Model: ${health.model}`;
+  } else {
+    $("statAI").textContent = "LOCAL LAB";
+    $("aiHint").textContent = "EXIF · ELA · HEX · SHA-256";
+  }
 
   $("caseList").innerHTML = cases
     .map(
@@ -446,15 +459,22 @@ window.addEventListener("keydown", (e) => {
   }
 });
 
+function formatAiEngineStatus(h) {
+  const parts = [];
+  if (h.gemini_enabled) parts.push(h.gemini_sdk_ready ? `Gemini (${h.model})` : `Gemini: ${h.gemini_message}`);
+  if (h.groq_enabled) parts.push(`Groq (${h.groq_model || "llama-3.3-70b-versatile"}) + Whisper`);
+  return parts.length ? `Connected: ${parts.join(" · ")}` : "No API key configured (Local Forensics Active)";
+}
+
 // AI Settings Modal
 $("settingsBtn").onclick = async () => {
   $("settingsModal").classList.remove("hidden");
   try {
     const h = await api("/api/health");
+    $("sProvider").value = h.ai_provider || "auto";
     $("sModel").value = h.model || "gemini-4-hydrogen";
-    $("settingsStatus").textContent = h.gemini_enabled
-      ? (h.gemini_sdk_ready ? `Connected (${h.model})` : h.gemini_message)
-      : "No API key configured (Local Forensics Active)";
+    if (h.groq_model) $("sGroqModel").value = h.groq_model;
+    $("settingsStatus").textContent = formatAiEngineStatus(h);
   } catch { }
 };
 $("closeSettings").onclick = () => $("settingsModal").classList.add("hidden");
@@ -464,12 +484,19 @@ $("settingsForm").onsubmit = async (e) => {
     const res = await api("/api/settings", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ gemini_api_key: $("sApiKey").value, gemini_model: $("sModel").value }),
+      body: JSON.stringify({
+        ai_provider: $("sProvider").value,
+        gemini_api_key: $("sApiKey").value,
+        gemini_model: $("sModel").value,
+        groq_api_key: $("sGroqKey").value,
+        groq_model: $("sGroqModel").value,
+      }),
     });
     $("sApiKey").value = "";
-    $("settingsStatus").textContent = res.gemini_sdk_ready ? `Connected (${res.model})` : res.gemini_message;
+    $("sGroqKey").value = "";
+    $("settingsStatus").textContent = formatAiEngineStatus(res);
     await loadHome();
-    toast(res.gemini_sdk_ready ? "Gemini AI connected" : "Settings saved");
+    toast(res.gemini_sdk_ready || res.groq_enabled ? "AI engine settings connected" : "Settings saved");
   } catch (err) {
     toast("Settings error: " + err.message);
   }
@@ -478,11 +505,16 @@ $("clearKeyBtn").onclick = async () => {
   await api("/api/settings", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ clear_key: true, gemini_model: $("sModel").value }),
+    body: JSON.stringify({
+      clear_key: true,
+      ai_provider: $("sProvider").value,
+      gemini_model: $("sModel").value,
+      groq_model: $("sGroqModel").value,
+    }),
   });
-  $("settingsStatus").textContent = "API key cleared (Local Mode)";
+  $("settingsStatus").textContent = "API keys cleared (Local Mode)";
   await loadHome();
-  toast("API key cleared");
+  toast("API keys cleared");
 };
 
 // Case Modal
@@ -1239,13 +1271,6 @@ function openInspector(evId) {
         };
       });
     }
-    const specUrl = f.artifacts && f.artifacts.spectrogram_image;
-    if (specUrl) {
-      sub.innerHTML = `<div style="width:100%;">
-        <div class="eyebrow" style="margin-bottom:6px;">STFT FREQUENCY SPECTROGRAM</div>
-        <img src="${specUrl}" style="width:100%;max-height:130px;object-fit:cover;border-radius:8px;border:1px solid var(--border);" alt="Audio Spectrogram">
-      </div>`;
-    }
     $("inspBookmarksBox").classList.remove("hidden");
     $("bmBoxTitle").textContent = "Timestamped Video Markers";
     renderBookmarks(ev, () => ($("inspVideo") ? $("inspVideo").currentTime : 0));
@@ -1304,16 +1329,30 @@ function openInspector(evId) {
   if (f.quality && f.quality.sharpness_laplacian !== undefined) {
     techLines.push(`<div><b>Sharpness (Laplacian):</b> ${f.quality.sharpness_laplacian} · <b>ELA p99:</b> ${f.quality.ela_p99}</div>`);
   }
-  const sc = (ev.analysis_obj && ev.analysis_obj.scene_analysis) || f.scene_analysis || {};
+  const a = ev.analysis_obj || {};
+  const sc = a.scene_analysis || f.scene_analysis || {};
+  const cap = a.caption || sc.caption || "";
+  if (cap) techLines.push(`<div><b>Scene Caption:</b> ${esc(cap)}</div>`);
   if (sc && Object.keys(sc).length) {
     const objs = (sc.objects_detected || []).length ? sc.objects_detected.map(esc).join(", ") : "Contour scan only";
     const weap = (sc.weapon_indicators || []).length ? ` · <span class="badge bad">Weapon Indicator: ${esc(sc.weapon_indicators.join(", "))}</span>` : "";
-    techLines.push(`<div><b>Crime Scene Analysis:</b> ${esc(sc.lighting_profile || "")} · Regions: ${sc.salient_regions ?? "?"} · Edges: ${sc.edge_density_pct ?? "?"}% · Objects: ${objs}${weap}</div>`);
+    techLines.push(`<div><b>Object &amp; Scene Analysis:</b> ${esc(sc.lighting_profile || "")} · Regions: ${sc.salient_regions ?? "?"} · Edges: ${sc.edge_density_pct ?? "?"}% · Objects: ${objs}${weap}</div>`);
   }
   if ((f.speech_segments || []).length) {
     const segStr = f.speech_segments.slice(0, 6).map((s) => `${s.start_sec}s–${s.end_sec}s`).join(", ");
     techLines.push(`<div><b>Audio Activity Segments:</b> ${esc(segStr)}</div>`);
   }
+  const locInf = a.location_inference || (a.facts && a.facts.location_inference);
+  if (locInf && locInf !== "Unspecified Environment") {
+    techLines.push(`<div><b>Inferred Location / Soundscape:</b> ${esc(locInf)}</div>`);
+  }
+  const facts = a.facts || {};
+  const factParts = [];
+  if ((facts.who || []).length) factParts.push(`<b>Who:</b> ${facts.who.map(esc).join(", ")}`);
+  if ((facts.where || []).length) factParts.push(`<b>Where:</b> ${facts.where.map(esc).join(", ")}`);
+  if ((facts.when || []).length) factParts.push(`<b>When:</b> ${facts.when.map(esc).join(", ")}`);
+  if (facts.suspect_description) factParts.push(`<b>Suspect Cues:</b> ${esc(facts.suspect_description)}`);
+  if (factParts.length) techLines.push(`<div>${factParts.join(" · ")}</div>`);
   if (f.entities && Object.keys(f.entities).length) {
     const entHtml = Object.entries(f.entities)
       .map(([k, vals]) => `<b>${esc(k)}:</b> ${vals.map(esc).join(", ")}`)
@@ -1337,8 +1376,8 @@ function openInspector(evId) {
     }
   };
 
-  const a = ev.analysis_obj || {};
-  const obs = a.observations || [];
+  const aObj = ev.analysis_obj || {};
+  const obs = aObj.observations || [];
   const vo = ev.verified_observations || {};
   const obsHtml = obs.length
     ? obs
@@ -1353,14 +1392,142 @@ function openInspector(evId) {
           </div>`;
       })
       .join("")
-    : `<p class="muted">${esc(a.summary || "No observations yet.")}</p>`;
+    : `<p class="muted">${esc(aObj.summary || "No observations yet.")}</p>`;
+
+  const scObj = aObj.scene_analysis || f.scene_analysis || {};
+  const objList = scObj.objects_detected || [];
+  const objCount = scObj.objects_count !== undefined ? scObj.objects_count : objList.length;
+  const peopleCnt = scObj.people_count_estimate || "0";
+  const weapCnt = scObj.weapons_count !== undefined ? scObj.weapons_count : (scObj.weapon_indicators || []).length;
+  const locCard = aObj.location_inference && aObj.location_inference !== "Unspecified Environment"
+    ? aObj.location_inference
+    : (f.gps ? `${f.gps.lat}, ${f.gps.lon}` : (caseData.case.location || "Unverified"));
+  const actList = scObj.actions_detected || ((aObj.facts || {}).actions) || [];
+  const rawTr = ev.transcript || aObj.transcript || "";
+  const trMap = aObj.translations || {};
+  const scens = aObj.scenario_hypotheses || [];
+  const timelineRows = ev.media_type.startsWith("video/")
+    ? (f.video_events || []).map((v) => ({ time: v.time_mmss || `${v.timestamp_sec}s`, text: `${v.action_type}: ${v.description}` }))
+    : (aObj.audio_events || f.audio_events || []).map((ae) => {
+        const s = Number(ae.start_raw || 0);
+        const mm = String(Math.floor(s / 60)).padStart(2, "0");
+        const ss = String(Math.floor(s % 60)).padStart(2, "0");
+        return { time: `${mm}:${ss}`, text: ae.description || ae.category || "Audio marker" };
+      });
+
+  const tilesHtml = `
+    <div class="intel-tiles">
+      <div class="intel-tile"><span>Objects</span><b>${esc(String(objCount))}</b></div>
+      <div class="intel-tile"><span>Persons</span><b>${esc(String(peopleCnt))}</b></div>
+      <div class="intel-tile"><span>Weapons</span><b>${esc(String(weapCnt))}</b></div>
+      <div class="intel-tile"><span>Location</span><b>${esc(locCard)}</b></div>
+    </div>
+    ${actList.length ? `<div style="margin-bottom:8px;font-size:12px;"><b>Actions Detected:</b> ${actList.map((x) => `<span class="badge">${esc(x)}</span>`).join(" ")}</div>` : ""}
+    ${objList.length ? `<div style="margin-bottom:8px;font-size:12px;"><b>Evidence Facts:</b> ${objList.map(esc).join(", ")}</div>` : ""}
+    ${aObj.crime_category && aObj.crime_category !== "Unclassified" ? `<div style="margin-bottom:8px;font-size:12px;"><b>Crime Classification:</b> <span class="badge">${esc(aObj.crime_category)}</span></div>` : ""}
+  `;
+
+  const scenariosHtml = scens.length
+    ? `<div class="eyebrow" style="margin-top:8px;">AI SCENARIO HYPOTHESES (UNVERIFIED)</div>
+       <div class="scenario-grid">${scens.slice(0, 3).map((s, idx) => `<div class="scenario-card"><b>Scenario ${idx + 1}:</b> ${esc(String(s).replace(/^Hypothesis\s*\d+:\s*/i, ""))}</div>`).join("")}</div>`
+    : "";
+
+  const transHtml = rawTr
+    ? `<div class="trans-box">
+         <div class="trans-head">
+           <div class="trans-tabs">
+             <button type="button" class="trans-tab active" data-tr-lang="en">English</button>
+             <button type="button" class="trans-tab" data-tr-lang="hi">Hindi</button>
+             <button type="button" class="trans-tab" data-tr-lang="te">Telugu</button>
+             <button type="button" class="trans-tab" data-tr-lang="fr">French</button>
+           </div>
+           <button type="button" class="btn glass sm" id="translateEvBtn">Translate EN/HI/TE/FR</button>
+         </div>
+         <p id="inspTransText" class="trans-body">${esc(trMap.en || rawTr)}</p>
+       </div>`
+    : "";
+
+  const evTlHtml = timelineRows.length
+    ? `<div class="eyebrow" style="margin-top:8px;">EVENT TIMELINE</div>
+       <div class="ev-timeline-wrap">
+         <table class="ev-timeline-table">
+           <thead><tr><th>Time</th><th>Event</th></tr></thead>
+           <tbody>${timelineRows.slice(0, 24).map((r) => `<tr><td>${esc(r.time)}</td><td>${esc(r.text)}</td></tr>`).join("")}</tbody>
+         </table>
+       </div>`
+    : "";
 
   $("inspAnalysisBody").innerHTML = `
-    <p style="font-size:13px;line-height:1.6;margin:0 0 10px;"><b>Summary:</b> ${esc(a.summary || "")}</p>
+    ${tilesHtml}
+    <p style="font-size:13px;line-height:1.6;margin:0 0 10px;"><b>Summary:</b> ${esc(aObj.summary || "")}</p>
     ${obsHtml}
-    ${arr("Possible Relevance (Unverified)", a.possible_relevance)}
-    ${arr("Limitations & Tampering Signals", a.limitations || a.cautions)}
+    ${scenariosHtml}
+    ${transHtml}
+    ${evTlHtml}
+    ${arr("Possible Relevance (Unverified)", aObj.possible_relevance)}
+    ${arr("Limitations & Tampering Signals", aObj.limitations || aObj.cautions)}
+    <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
+      <button type="button" class="btn glass sm" id="inspPdfBtn">Download PDF Report</button>
+    </div>
+    <div class="insp-ask-box">
+      <div class="eyebrow">ASK AI ABOUT THIS EVIDENCE</div>
+      <div id="inspAskLog" class="insp-ask-log"></div>
+      <form id="inspAskForm" class="insp-ask-form">
+        <input id="inspAskInput" class="input" placeholder="Ask about objects, transcript, or timeline…" autocomplete="off">
+        <button class="btn primary sm">Ask</button>
+      </form>
+    </div>
   `;
+
+  if ($("inspPdfBtn")) $("inspPdfBtn").onclick = () => { if (currentCase) window.open(`/api/cases/${currentCase}/report`, "_blank"); };
+  $("inspAnalysisBody").querySelectorAll("[data-tr-lang]").forEach((tbtn) => {
+    tbtn.onclick = () => {
+      $("inspAnalysisBody").querySelectorAll("[data-tr-lang]").forEach((x) => x.classList.toggle("active", x === tbtn));
+      const lang = tbtn.dataset.trLang;
+      const latestMap = (ev.analysis_obj && ev.analysis_obj.translations) || {};
+      $("inspTransText").textContent = latestMap[lang] || (lang === "en" ? rawTr : `Click "Translate EN/HI/TE/FR" to translate into ${lang.toUpperCase()}.`);
+    };
+  });
+  if ($("translateEvBtn")) {
+    $("translateEvBtn").onclick = async () => {
+      $("translateEvBtn").disabled = true;
+      $("translateEvBtn").textContent = "Translating…";
+      try {
+        const res = await api(`/api/cases/${currentCase}/evidence/${ev.id}/translate`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+        ev.analysis_obj = { ...(ev.analysis_obj || {}), translations: res.translations || {} };
+        const activeBtn = $("inspAnalysisBody").querySelector("[data-tr-lang].active");
+        const lang = activeBtn ? activeBtn.dataset.trLang : "en";
+        $("inspTransText").textContent = (res.translations || {})[lang] || rawTr;
+        toast("Translations ready (EN/HI/TE/FR)");
+      } catch (err) {
+        toast("Translate error: " + err.message);
+      } finally {
+        $("translateEvBtn").disabled = false;
+        $("translateEvBtn").textContent = "Translate EN/HI/TE/FR";
+      }
+    };
+  }
+  if ($("inspAskForm")) {
+    $("inspAskForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const q = $("inspAskInput").value.trim();
+      if (!q) return;
+      $("inspAskInput").value = "";
+      const log = $("inspAskLog");
+      log.innerHTML += `<div class="bubble user" style="max-width:100%">${esc(q)}</div>`;
+      try {
+        const res = await api(`/api/cases/${currentCase}/evidence/${ev.id}/ask`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: q }),
+        });
+        log.innerHTML += `<div class="bubble assistant" style="max-width:100%">${esc(res.answer)}</div>`;
+        log.scrollTop = log.scrollHeight;
+      } catch (err) {
+        toast("Ask error: " + err.message);
+      }
+    };
+  }
 
   $("inspAnalysisBody").querySelectorAll("[data-obs]").forEach((btn) => {
     btn.onclick = async () => {
@@ -1537,6 +1704,19 @@ function populateTimelineEvidenceSelect() {
 }
 
 function renderTimeline() {
+  const cons = (caseData && caseData.consistency) || {};
+  const banner = $("consistencyBanner");
+  if (banner) {
+    if ((cons.matches || []).length || (cons.conflicts || []).length) {
+      const mTxt = (cons.matches || []).map((m) => `${m.type}: ${m.values.join(", ")} (${m.sources.join(" ↔ ")})`).join(" · ");
+      const cTxt = (cons.conflicts || []).join(" ");
+      banner.classList.remove("hidden");
+      banner.classList.toggle("warn", Boolean(cTxt));
+      banner.innerHTML = `<b>Cross-Modal Consistency (${Math.round((cons.overall_score || 0) * 100)}%):</b> ${esc(mTxt || cTxt)}`;
+    } else {
+      banner.classList.add("hidden");
+    }
+  }
   const tl = caseData.timeline || [];
   const filtered = timelineFilter === "ALL" ? tl : tl.filter((x) => x.source === timelineFilter);
   $("timelineList").innerHTML = filtered.length
@@ -1731,8 +1911,210 @@ $("quickAuditBtn").onclick = () => {
   runIntegrityAudit().catch((e) => toast(e.message));
 };
 
+function showGraphNodeInfo(hit, edges, nodeById) {
+  const connected = edges
+    .filter((e) => e.source === hit.id || e.target === hit.id)
+    .map((e) => {
+      const other = e.source === hit.id ? nodeById[e.target] : nodeById[e.source];
+      return `<div>• <b>${esc(e.relation)}</b> → ${esc(other ? other.label : "")}</div>`;
+    })
+    .join("");
+  $("graphNodeInfo").innerHTML = `
+    <div class="eyebrow">${esc(hit.kind.toUpperCase())}</div>
+    <h4 style="margin:4px 0;">${esc(hit.label)}</h4>
+    <div class="muted" style="margin-bottom:8px;">${esc(hit.meta || "")}</div>
+    <b>Connections (${edges.filter((e) => e.source === hit.id || e.target === hit.id).length}):</b>
+    <div style="margin-top:6px;display:grid;gap:4px;">${connected || "No connections"}</div>
+  `;
+}
+
+// Three.js Interactive 3D Evidence & Entity Graph
+function renderLinkGraph3D() {
+  if (graphAnimId) { cancelAnimationFrame(graphAnimId); graphAnimId = null; }
+  if (graph3dCleanup) { graph3dCleanup(); graph3dCleanup = null; }
+
+  const container = $("graph3dContainer");
+  const canvas2d = $("graphCanvas");
+  if (!container || !caseData || !caseData.graph) return;
+
+  if (!window.THREE) {
+    toast(window.__threeLoadError ? "Three.js CDN offline — switching to 2D Canvas" : "Loading Three.js 3D engine…");
+    graphMode = "2d";
+    $("graph2dBtn").classList.add("active");
+    $("graph3dBtn").classList.remove("active");
+    canvas2d.classList.remove("hidden");
+    container.classList.add("hidden");
+    renderLinkGraph();
+    return;
+  }
+
+  canvas2d.classList.add("hidden");
+  container.classList.remove("hidden");
+  container.innerHTML = "";
+
+  const THREE = window.THREE;
+  const W = container.clientWidth || 720;
+  const H = 480;
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x060913);
+  scene.fog = new THREE.FogExp2(0x060913, 0.0022);
+
+  const camera = new THREE.PerspectiveCamera(52, W / H, 0.1, 2000);
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(W, H);
+  container.appendChild(renderer.domElement);
+
+  const hint = document.createElement("div");
+  hint.className = "graph-3d-hint";
+  hint.textContent = "Three.js 3D · Drag to orbit · Scroll to zoom · Click node to inspect";
+  container.appendChild(hint);
+
+  scene.add(new THREE.AmbientLight(0xffffff, 0.75));
+  const pLight = new THREE.PointLight(0x60a5fa, 2.2, 600);
+  pLight.position.set(120, 140, 160);
+  scene.add(pLight);
+
+  const colorMap = {
+    case: 0x4f7cff,
+    evidence: 0x38bdf8,
+    device: 0xa78bfa,
+    software: 0xfbbf24,
+    location: 0x10b981,
+    tag: 0x22d3ee,
+  };
+
+  const rawNodes = caseData.graph.nodes || [];
+  const rawEdges = caseData.graph.edges || [];
+  const nodes = rawNodes.map((n, i) => {
+    const phi = Math.acos(1 - (2 * (i + 0.5)) / Math.max(rawNodes.length, 1));
+    const theta = Math.PI * (1 + Math.sqrt(5)) * i;
+    const rad = n.kind === "case" ? 0 : n.kind === "evidence" ? 72 : 128 + (i % 3) * 18;
+    return {
+      ...n,
+      pos: new THREE.Vector3(
+        rad * Math.sin(phi) * Math.cos(theta),
+        rad * Math.cos(phi),
+        rad * Math.sin(phi) * Math.sin(theta)
+      ),
+      radius: n.kind === "case" ? 11 : n.kind === "evidence" ? 7.2 : 4.8,
+      color: colorMap[n.kind] || 0xfb7185,
+    };
+  });
+  const nodeById = Object.fromEntries(nodes.map((n) => [n.id, n]));
+  const edges = rawEdges.filter((e) => nodeById[e.source] && nodeById[e.target]);
+
+  const group = new THREE.Group();
+  scene.add(group);
+
+  const edgePositions = [];
+  for (const e of edges) {
+    const a = nodeById[e.source].pos;
+    const b = nodeById[e.target].pos;
+    edgePositions.push(a.x, a.y, a.z, b.x, b.y, b.z);
+  }
+  const lineGeo = new THREE.BufferGeometry();
+  lineGeo.setAttribute("position", new THREE.Float32BufferAttribute(edgePositions, 3));
+  const lineMat = new THREE.LineBasicMaterial({ color: 0x64748b, transparent: true, opacity: 0.45 });
+  group.add(new THREE.LineSegments(lineGeo, lineMat));
+
+  const meshes = [];
+  for (const n of nodes) {
+    const geo = new THREE.SphereGeometry(n.radius, 20, 20);
+    const mat = new THREE.MeshStandardMaterial({
+      color: n.color,
+      emissive: n.color,
+      emissiveIntensity: n.kind === "case" ? 0.55 : 0.35,
+      roughness: 0.3,
+      metalness: 0.25,
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.copy(n.pos);
+    mesh.userData = { node: n };
+    group.add(mesh);
+    meshes.push(mesh);
+  }
+
+  let yaw = 0.45, pitch = 0.3, dist = 290;
+  let dragging = false, moved = false, lastX = 0, lastY = 0;
+  let selectedMesh = null;
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+
+  function updateCam() {
+    camera.position.set(
+      dist * Math.cos(pitch) * Math.sin(yaw),
+      dist * Math.sin(pitch),
+      dist * Math.cos(pitch) * Math.cos(yaw)
+    );
+    camera.lookAt(0, 0, 0);
+  }
+  updateCam();
+
+  const dom = renderer.domElement;
+  const onDown = (e) => { dragging = true; moved = false; lastX = e.clientX; lastY = e.clientY; dom.style.cursor = "grabbing"; };
+  const onMove = (e) => {
+    if (!dragging) return;
+    const dx = e.clientX - lastX, dy = e.clientY - lastY;
+    if (Math.abs(dx) + Math.abs(dy) > 3) moved = true;
+    yaw -= dx * 0.007;
+    pitch = Math.max(-1.35, Math.min(1.35, pitch + dy * 0.007));
+    lastX = e.clientX; lastY = e.clientY;
+    updateCam();
+  };
+  const onUp = (e) => {
+    dom.style.cursor = "grab";
+    if (dragging && !moved) {
+      const rect = dom.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(meshes);
+      if (hits.length) {
+        if (selectedMesh) selectedMesh.scale.set(1, 1, 1);
+        selectedMesh = hits[0].object;
+        selectedMesh.scale.set(1.45, 1.45, 1.45);
+        showGraphNodeInfo(selectedMesh.userData.node, edges, nodeById);
+      }
+    }
+    dragging = false;
+  };
+  const onWheel = (e) => {
+    e.preventDefault();
+    dist = Math.max(110, Math.min(620, dist + e.deltaY * 0.25));
+    updateCam();
+  };
+
+  dom.addEventListener("mousedown", onDown);
+  window.addEventListener("mousemove", onMove);
+  window.addEventListener("mouseup", onUp);
+  dom.addEventListener("wheel", onWheel, { passive: false });
+
+  let alive = true;
+  function animate3D() {
+    if (!alive || $("tab-graph").classList.contains("hidden") || graphMode !== "3d") return;
+    if (!dragging) group.rotation.y += 0.0025;
+    renderer.render(scene, camera);
+    graphAnimId = requestAnimationFrame(animate3D);
+  }
+  animate3D();
+
+  graph3dCleanup = () => {
+    alive = false;
+    dom.removeEventListener("mousedown", onDown);
+    window.removeEventListener("mousemove", onMove);
+    window.removeEventListener("mouseup", onUp);
+    dom.removeEventListener("wheel", onWheel);
+    renderer.dispose();
+  };
+}
+
 // HiDPI Force-Directed Link Graph
 function renderLinkGraph() {
+  if (graphMode === "3d") { renderLinkGraph3D(); return; }
+  if (graph3dCleanup) { graph3dCleanup(); graph3dCleanup = null; }
+  $("graph3dContainer").classList.add("hidden");
+  $("graphCanvas").classList.remove("hidden");
   if (graphAnimId) cancelAnimationFrame(graphAnimId);
   const canvas = $("graphCanvas");
   if (!canvas || !caseData || !caseData.graph) return;
@@ -1865,20 +2247,7 @@ function renderLinkGraph() {
     if (hit) {
       dragged = hit;
       selectedNode = hit;
-      const connected = edges
-        .filter((e) => e.source === hit.id || e.target === hit.id)
-        .map((e) => {
-          const other = e.source === hit.id ? nodeById[e.target] : nodeById[e.source];
-          return `<div>• <b>${esc(e.relation)}</b> → ${esc(other.label)}</div>`;
-        })
-        .join("");
-      $("graphNodeInfo").innerHTML = `
-        <div class="eyebrow">${esc(hit.kind.toUpperCase())}</div>
-        <h4 style="margin:4px 0;">${esc(hit.label)}</h4>
-        <div class="muted" style="margin-bottom:8px;">${esc(hit.meta || "")}</div>
-        <b>Connections (${edges.filter((e) => e.source === hit.id || e.target === hit.id).length}):</b>
-        <div style="margin-top:6px;display:grid;gap:4px;">${connected || "No connections"}</div>
-      `;
+      showGraphNodeInfo(hit, edges, nodeById);
     }
   };
   canvas.onmousemove = (evt) => {
@@ -1891,6 +2260,21 @@ function renderLinkGraph() {
   graphSim = { draw: drawFrame };
 }
 
+$("graph2dBtn").onclick = () => {
+  graphMode = "2d";
+  $("graph2dBtn").classList.add("active");
+  $("graph3dBtn").classList.remove("active");
+  renderLinkGraph();
+};
+$("graph3dBtn").onclick = () => {
+  graphMode = "3d";
+  $("graph3dBtn").classList.add("active");
+  $("graph2dBtn").classList.remove("active");
+  renderLinkGraph3D();
+};
+window.addEventListener("three-ready", () => {
+  if (graphMode === "3d" && !$("tab-graph").classList.contains("hidden")) renderLinkGraph3D();
+});
 $("resetGraphBtn").onclick = () => renderLinkGraph();
 
 // Tabs
@@ -1900,7 +2284,10 @@ function switchTab(name) {
   $("tab-" + name).classList.remove("hidden");
   playSfx(490, 0.03);
   if (name === "graph") renderLinkGraph();
-  else if (graphAnimId) cancelAnimationFrame(graphAnimId);
+  else {
+    if (graphAnimId) cancelAnimationFrame(graphAnimId);
+    if (graph3dCleanup) { graph3dCleanup(); graph3dCleanup = null; }
+  }
   if (name === "pinboard") renderPinboard();
 }
 document.querySelectorAll(".tab").forEach((t) => { t.onclick = () => switchTab(t.dataset.tab); });

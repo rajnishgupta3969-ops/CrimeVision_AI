@@ -209,6 +209,10 @@ def build_case_pdf_report(
                 story.append(Paragraph(f"<b>Investigator Notes:</b> {escape(e['investigator_notes'])}", styles["BodyText"]))
             if e.get("transcript") or a.get("transcript"):
                 story.append(Paragraph(f"<b>Audio/Witness Transcript:</b> {escape(e.get('transcript') or a.get('transcript'))}", styles["BodyText"]))
+            if a.get("location_inference") and a.get("location_inference") != "Unspecified Environment":
+                story.append(Paragraph(f"<b>Location / Soundscape Inference:</b> {escape(str(a['location_inference']))}", styles["BodyText"]))
+            if (a.get("facts") or {}).get("suspect_description"):
+                story.append(Paragraph(f"<b>Suspect Cues (Unverified):</b> {escape(str(a['facts']['suspect_description']))}", styles["BodyText"]))
             sc = a.get("scene_analysis") or (e.get("forensics") or {}).get("scene_analysis") or {}
             if sc:
                 story.append(Paragraph(
@@ -219,6 +223,7 @@ def build_case_pdf_report(
             story.append(Paragraph(escape(a.get("summary") or "No summary."), styles["BodyText"]))
             for heading, key in [
                 ("Observations", "observations"),
+                ("Scenario Hypotheses (Unverified)", "scenario_hypotheses"),
                 ("Possible Relevance (Unverified)", "possible_relevance"),
                 ("Limitations & Tampering Signals", "limitations"),
             ]:

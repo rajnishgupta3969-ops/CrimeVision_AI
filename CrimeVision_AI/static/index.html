@@ -7,7 +7,7 @@
   <title>CrimeVision AI — Forensic Intelligence Platform</title>
   <link rel="icon"
     href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><circle cx='12' cy='12' r='10' fill='%234f7cff'/></svg>">
-  <link rel="stylesheet" href="/static/style.css?v=38">
+  <link rel="stylesheet" href="/static/style.css?v=41">
 </head>
 
 <body class="dark">
@@ -438,6 +438,7 @@
               <div class="tl-filters">
                 <button class="chip active" data-tl="ALL">All</button>
                 <button class="chip" data-tl="VIDEO_ACTION">Video Actions</button>
+                <button class="chip" data-tl="AUDIO_EVENT">Audio Events</button>
                 <button class="chip" data-tl="METADATA_UNVERIFIED">EXIF Metadata</button>
                 <button class="chip" data-tl="INGESTION">Ingestion</button>
                 <button class="chip" data-tl="INVESTIGATOR">Detective</button>
@@ -454,6 +455,7 @@
               <button class="btn primary">Add Event</button>
             </form>
 
+            <div id="consistencyBanner" class="consistency-banner hidden"></div>
             <div id="timelineList" class="timeline"></div>
           </div>
         </div>
@@ -467,7 +469,13 @@
                 <p class="muted">Force-directed correlation across files, devices, software, GPS coordinates, and
                   extracted indicators.</p>
               </div>
-              <button class="btn glass sm" id="resetGraphBtn">Re-Simulate</button>
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                <div class="seg" id="graphModeSeg">
+                  <button type="button" class="seg-btn active" id="graph2dBtn">2D Canvas</button>
+                  <button type="button" class="seg-btn" id="graph3dBtn">3D Three.js</button>
+                </div>
+                <button class="btn glass sm" id="resetGraphBtn">Re-Simulate</button>
+              </div>
             </div>
             <div class="graph-legend">
               <span class="leg case">● Case</span>
@@ -479,7 +487,10 @@
               <span class="leg tag">● Tag</span>
             </div>
             <div class="graph-wrap">
-              <canvas id="graphCanvas" width="980" height="480"></canvas>
+              <div>
+                <canvas id="graphCanvas" width="980" height="480"></canvas>
+                <div id="graph3dContainer" class="graph-3d hidden" aria-label="Three.js 3D Evidence Link Graph"></div>
+              </div>
               <div id="graphNodeInfo" class="graph-info">Click any node in the graph to inspect its linked evidence.
               </div>
             </div>
@@ -656,23 +667,41 @@
     <form id="settingsForm" class="modal-card">
       <button type="button" class="close" id="closeSettings">×</button>
       <div class="eyebrow">ENGINE CONFIGURATION</div>
-      <h2>Gemini Multimodal Settings</h2>
-      <p class="muted" style="margin:0;">Local forensics (SHA-256, EXIF, ELA, Hex, Video Events, Graph) always work
-        offline. Add a Gemini API key to unlock cloud multimodal reasoning &amp; speech transcription.</p>
+      <h2>AI Engine Settings (Gemini &amp; Groq)</h2>
+      <p class="muted" style="margin:0;">Local forensics (SHA-256, EXIF, ELA, Hex, Video Events, 3D Graph) always work
+        offline. Add a Gemini and/or Groq API key for cloud multimodal reasoning, object detection, captioning, and Whisper audio transcription.</p>
+      <label>Active AI Provider
+        <select id="sProvider" class="input select">
+          <option value="auto">Auto (Gemini primary, Groq fallback)</option>
+          <option value="gemini">Google Gemini</option>
+          <option value="groq">Groq (LLM + Whisper + Vision)</option>
+        </select>
+      </label>
       <label>Gemini API Key (saved locally to .env)
         <input class="input" type="password" id="sApiKey"
           placeholder="Paste AIza... key (leave blank to keep existing)">
       </label>
-      <label>Model
+      <label>Gemini Model
         <select id="sModel" class="input select">
           <option value="gemini-4-hydrogen">gemini-4-hydrogen (Recommended)</option>
           <option value="gemini-4-neon">gemini-4-neon</option>
           <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
         </select>
       </label>
+      <label>Groq API Key (saved locally to .env)
+        <input class="input" type="password" id="sGroqKey"
+          placeholder="Paste gsk_... key (leave blank to keep existing)">
+      </label>
+      <label>Groq LLM Model
+        <select id="sGroqModel" class="input select">
+          <option value="llama-3.3-70b-versatile">llama-3.3-70b-versatile (Recommended)</option>
+          <option value="llama-3.1-8b-instant">llama-3.1-8b-instant (Fast)</option>
+          <option value="meta-llama/llama-4-scout-17b-16e-instruct">llama-4-scout-17b-16e-instruct</option>
+        </select>
+      </label>
       <div id="settingsStatus" class="muted"></div>
       <div class="modal-footer">
-        <button type="button" class="btn danger" id="clearKeyBtn">Clear Key</button>
+        <button type="button" class="btn danger" id="clearKeyBtn">Clear Keys</button>
         <button class="btn primary full">Save &amp; Connect</button>
       </div>
     </form>
@@ -681,7 +710,16 @@
   <!-- TOASTS -->
   <div id="toastStack" class="toast-stack"></div>
 
-  <script src="/static/app.js?v=38"></script>
+  <script type="module">
+    try {
+      const THREE = await import("https://cdn.jsdelivr.net/npm/three@0.170.0/+esm");
+      window.THREE = THREE;
+      window.dispatchEvent(new CustomEvent("three-ready"));
+    } catch (e) {
+      window.__threeLoadError = e?.message || "Three.js CDN unavailable";
+    }
+  </script>
+  <script src="/static/app.js?v=41"></script>
 </body>
 
 </html>

@@ -1,15 +1,15 @@
 {
-  "updated_at": "2026-12-15T17:10:13.707840+00:00",
+  "updated_at": "2026-12-16T11:28:33.282184+00:00",
   "cases": [
     {
-      "id": "be12b2a6-c176-4714-96ef-41e4ebc8f161",
-      "title": "Operation Midnight Observatory",
-      "location": "Jantar Mantar Observatory Wing, New Delhi",
-      "incident_date": "2026-12-14T22:40:00",
-      "status": "Active Analysis",
-      "priority": "Critical",
-      "investigator": "Insp. Vikramaditya",
-      "created_at": "2026-12-15T17:10:13.292656+00:00"
+      "id": "f612c740-b0bb-41bb-9959-7c4d5a01f0df",
+      "title": "_Integration Test Case_",
+      "location": "Main Street",
+      "incident_date": "2026-12-16T10:00:00",
+      "status": "Open",
+      "priority": "Standard",
+      "investigator": "Test Runner",
+      "created_at": "2026-12-16T11:28:32.648512+00:00"
     },
     {
       "id": "b70ff89a-4912-4a7e-9f5d-f8a4e03d2d29",
@@ -574,34 +574,14 @@
       "uploaded_at": "2026-12-15T16:34:57.719265+00:00"
     },
     {
-      "id": "cc46e527-ecda-4aa6-b9a9-8577c8de8bcc",
-      "case_id": "be12b2a6-c176-4714-96ef-41e4ebc8f161",
-      "filename": "vault_cam_04.jpg",
-      "media_type": "image/jpeg",
-      "size": 14006,
-      "sha256": "b347127d7fad03713c769913805020d6852b3e213eec4b7c2a5293691b5245e5",
-      "verification_status": "Pending Review",
-      "uploaded_at": "2026-12-15T17:10:13.424275+00:00"
-    },
-    {
-      "id": "717548ac-a1df-4aaa-905b-ca27f48662e7",
-      "case_id": "be12b2a6-c176-4714-96ef-41e4ebc8f161",
-      "filename": "security_dispatch.wav",
-      "media_type": "audio/wav",
-      "size": 35244,
-      "sha256": "8b52b3a98d18a58a8fc4107e00de4ce5b4889471f2bdc3fefe11990f28fcc154",
-      "verification_status": "Pending Review",
-      "uploaded_at": "2026-12-15T17:10:13.513365+00:00"
-    },
-    {
-      "id": "2e762563-a02b-47d9-abec-3c3ff307b4de",
-      "case_id": "be12b2a6-c176-4714-96ef-41e4ebc8f161",
-      "filename": "observatory_access.log",
+      "id": "cb1a0d51-5721-4c70-880e-2c29e5c3369d",
+      "case_id": "f612c740-b0bb-41bb-9959-7c4d5a01f0df",
+      "filename": "server.log",
       "media_type": "text/plain",
-      "size": 397,
-      "sha256": "366f18e9c245a15ffd6bcdcac3f0b7ebdc78ad529bd2ba938b7ac87880331de1",
+      "size": 73,
+      "sha256": "4eb8f4af9575eac7d279f7af51da7c4451823f4bd6adec9522aeac08079939f9",
       "verification_status": "Pending Review",
-      "uploaded_at": "2026-12-15T17:10:13.525246+00:00"
+      "uploaded_at": "2026-12-16T11:28:32.732685+00:00"
     }
   ]
 }

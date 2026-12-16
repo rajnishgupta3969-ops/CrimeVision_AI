@@ -209,11 +209,19 @@ def analyze_image_forensics(path: Path, artifacts_dir: Path, evidence_id: str) -
             min_area = max(120, int(h_img * w_img * 0.004))
             salient = [cv2.boundingRect(c) for c in contours if cv2.contourArea(c) >= min_area]
             lighting = "Nocturnal / Low-Light" if mean_bright < 75 else ("Bright / Overexposed" if mean_bright > 190 else "Balanced Lighting")
+            detected_boxes = [{"label": f"Region R{idx_r}", "x": x, "y": y, "w": w, "h": h} for idx_r, (x, y, w, h) in enumerate(salient[:8], start=1)]
+            local_caption = f"{lighting} {w_img}x{h_img} scene with {len(salient)} salient visual region(s) and {edge_density}% edge density."
             meta["scene_analysis"] = {
                 "lighting_profile": lighting,
                 "edge_density_pct": edge_density,
                 "salient_regions": len(salient),
-                "region_boxes": [{"x": x, "y": y, "w": w, "h": h} for x, y, w, h in salient[:8]],
+                "region_boxes": detected_boxes,
+                "objects_detected": [b["label"] for b in detected_boxes],
+                "objects_count": len(detected_boxes),
+                "people_count_estimate": "0",
+                "weapons_count": 0,
+                "actions_detected": [],
+                "caption": local_caption,
             }
 
             # Generate High-Pass Noise Residual map (reveals pasted/spliced noise mismatches)
@@ -280,14 +288,21 @@ def analyze_video_forensics(path: Path, artifacts_dir: Path, evidence_id: str) -
             "codec": fourcc or "unknown",
         })
 
-        sample_count = 8
-        if frame_count > 0:
-            indices = sorted({int(i * (frame_count - 1) / max(sample_count - 1, 1)) for i in range(sample_count)})
+        # Sample second-by-second frames (capped at 20 for Render responsiveness) and save up to 8 keyframe thumbnails
+        if frame_count > 0 and fps > 0:
+            approx_secs = max(1, int(round(frame_count / fps)))
+            step_sec = max(1, (approx_secs + 19) // 20)
+            sample_indices = sorted({min(frame_count - 1, int(s * fps)) for s in range(0, approx_secs + 1, step_sec)})
+            if len(sample_indices) < 4:
+                sample_indices = sorted({int(i * (frame_count - 1) / max(min(frame_count, 8) - 1, 1)) for i in range(min(frame_count, 8))})
+        elif frame_count > 0:
+            sample_indices = sorted({int(i * (frame_count - 1) / 7) for i in range(8)})
         else:
-            indices = [0]
+            sample_indices = [0]
 
+        thumb_step = max(1, len(sample_indices) // 8)
         prev_gray = None
-        for idx, frame_idx in enumerate(indices):
+        for idx, frame_idx in enumerate(sample_indices):
             cap.set(cv2.CAP_PROP_POS_FRAMES, frame_idx)
             ok, frame = cap.read()
             if not ok or frame is None:
@@ -299,19 +314,19 @@ def analyze_video_forensics(path: Path, artifacts_dir: Path, evidence_id: str) -
                 motion_score = round(float(np.mean(cv2.absdiff(gray, prev_gray))), 2)
             prev_gray = gray
 
-            kf_name = f"{evidence_id}_kf_{idx}.jpg"
-            # Save reasonably sized thumbnail
-            h, w = frame.shape[:2]
-            scale = min(1.0, 640.0 / max(w, 1))
-            thumb = cv2.resize(frame, (max(1, int(w * scale)), max(1, int(h * scale))))
-            cv2.imwrite(str(artifacts_dir / kf_name), thumb, [cv2.IMWRITE_JPEG_QUALITY, 82])
-            meta["keyframes"].append({
-                "index": idx,
-                "frame": frame_idx,
-                "timestamp_sec": ts_sec,
-                "motion_delta": motion_score,
-                "url": f"/api/artifacts/{kf_name}",
-            })
+            if idx % thumb_step == 0 and len(meta["keyframes"]) < 8:
+                kf_name = f"{evidence_id}_kf_{len(meta['keyframes'])}.jpg"
+                h, w = frame.shape[:2]
+                scale = min(1.0, 640.0 / max(w, 1))
+                thumb = cv2.resize(frame, (max(1, int(w * scale)), max(1, int(h * scale))))
+                cv2.imwrite(str(artifacts_dir / kf_name), thumb, [cv2.IMWRITE_JPEG_QUALITY, 82])
+                meta["keyframes"].append({
+                    "index": len(meta["keyframes"]),
+                    "frame": frame_idx,
+                    "timestamp_sec": ts_sec,
+                    "motion_delta": motion_score,
+                    "url": f"/api/artifacts/{kf_name}",
+                })
             if idx == 0:
                 action_type = "Baseline Frame"
                 desc = "Stream start reference frame."
@@ -324,8 +339,10 @@ def analyze_video_forensics(path: Path, artifacts_dir: Path, evidence_id: str) -
             else:
                 action_type = "Steady Interval"
                 desc = f"Low frame-to-frame change (delta={motion_score})."
+            mins, secs = divmod(int(round(ts_sec)), 60)
             meta["video_events"].append({
                 "timestamp_sec": ts_sec,
+                "time_mmss": f"{mins:02d}:{secs:02d}",
                 "action_type": action_type,
                 "motion_score": motion_score,
                 "description": desc,
@@ -423,6 +440,16 @@ def analyze_audio_forensics(path: Path, artifacts_dir: Path | None = None, evide
             meta["waveform_peaks"] = [min(1.0, p) for p in peaks[:bins]]
         except Exception:
             meta["waveform_peaks"] = [0.2] * 32
+
+    meta["audio_events"] = [
+        {
+            "start_raw": seg["start_sec"],
+            "end_raw": seg["end_sec"],
+            "category": "Acoustic / Speech Activity",
+            "description": f"Detected audio energy segment ({seg['start_sec']}s–{seg['end_sec']}s, rms={seg.get('rms', 0)}).",
+        }
+        for seg in (meta.get("speech_segments") or [])[:12]
+    ]
     return meta
 
 
@@ -601,6 +628,8 @@ def build_offline_analysis_summary(filename: str, mime: str, forensics: dict[str
             )
         else:
             observations.append("Audio container ingested; waveform amplitude profile generated for investigator review.")
+        if forensics.get("speech_segments"):
+            observations.append(f"Detected {len(forensics['speech_segments'])} active speech/acoustic segment(s) mapped to audio timeline.")
     elif kind == "document":
         observations.append(
             f"Document/log parsed: {forensics.get('line_count', 0)} lines, {forensics.get('word_count', 0)} words."
@@ -614,16 +643,127 @@ def build_offline_analysis_summary(filename: str, mime: str, forensics: dict[str
     for sig in forensics.get("tampering_signals", []):
         limitations.append(sig)
 
+    scene = forensics.get("scene_analysis", {})
+    local_facts = extract_offline_facts("", forensics)
+    local_hyps = build_offline_scenario_hypotheses(filename, kind or "file", forensics, local_facts)
     return {
         "status": "local_forensics_only",
-        "summary": f"Local deterministic forensic inspection completed for {filename} ({mime}). Configure GEMINI_API_KEY for multimodal AI semantic analysis.",
+        "caption": scene.get("caption") or f"Local forensic profile for {filename} ({mime}).",
+        "summary": f"Local deterministic forensic inspection completed for {filename} ({mime}). Configure GEMINI_API_KEY or GROQ_API_KEY for cloud multimodal AI semantic analysis.",
         "observations": observations,
         "possible_relevance": possible_relevance,
         "limitations": limitations,
         "entities": forensics.get("entities", {}),
-        "scene_analysis": forensics.get("scene_analysis", {}),
+        "scene_analysis": scene,
+        "facts": local_facts,
+        "location_inference": local_facts.get("location_inference", "Unspecified Environment"),
+        "audio_events": forensics.get("audio_events", []),
+        "scenario_hypotheses": local_hyps,
         "transcript": "",
     }
+
+
+LOCATION_SOUNDSCAPE_KEYWORDS: dict[str, tuple[str, ...]] = {
+    "Road / Street": ("road", "street", "traffic", "horn", "car", "bike", "highway", "alley", "sidewalk", "siren", "parking"),
+    "Bedroom / Residential": ("bedroom", "bed", "room", "house", "apartment", "kitchen", "doorbell", "hallway", "home", "window"),
+    "Warehouse / Industrial": ("warehouse", "dock", "gate", "shutter", "garage", "loading", "crate", "storage", "generator"),
+    "Office / Commercial": ("office", "desk", "lobby", "server", "elevator", "counter", "store", "shop", "vault"),
+}
+
+
+def extract_offline_facts(transcript: str, forensics: dict[str, Any]) -> dict[str, Any]:
+    """Deterministically infer Who, Where (location inference), When, Actions, and Suspect cues."""
+    text = f"{transcript or ''} {forensics.get('text_preview') or ''}".strip()
+    low = text.lower()
+    loc_label = "Unspecified Environment"
+    for env_name, kws in LOCATION_SOUNDSCAPE_KEYWORDS.items():
+        if any(k in low for k in kws):
+            loc_label = env_name
+            break
+    if loc_label == "Unspecified Environment" and forensics.get("gps"):
+        g = forensics["gps"]
+        loc_label = f"Geotagged Coordinates ({g['lat']}, {g['lon']})"
+
+    actions = [kw for kw in ("running", "shout", "threat", "forced", "entered", "broken", "drove", "fled", "override") if kw in low]
+    suspect_cues = [kw for kw in ("jacket", "hoodie", "mask", "helmet", "tall", "male", "female", "vehicle", "plate", "car") if kw in low]
+    when_list = []
+    if forensics.get("capture_timestamp"):
+        when_list.append(str(forensics["capture_timestamp"]))
+    for d in (forensics.get("entities") or {}).get("date_iso", [])[:3]:
+        if d not in when_list:
+            when_list.append(d)
+
+    return {
+        "who": ["Unidentified subject(s) — requires verification"] if suspect_cues or "person" in low else [],
+        "where": [loc_label] if loc_label != "Unspecified Environment" else [],
+        "when": when_list,
+        "actions": actions or [e.get("action_type", "") for e in (forensics.get("motion_peaks") or [])[:3] if e],
+        "suspect_description": ", ".join(suspect_cues) if suspect_cues else "",
+        "location_inference": loc_label,
+    }
+
+
+def build_offline_scenario_hypotheses(filename: str, kind: str, forensics: dict[str, Any], facts: dict[str, Any]) -> list[str]:
+    """Generate 3 tentative investigative scenario hypotheses from local evidence features."""
+    hyps: list[str] = []
+    if kind == "image":
+        if forensics.get("tampering_signals"):
+            hyps.append(f"Hypothesis 1: '{filename}' may have undergone post-capture editing or re-encoding; verify original source device.")
+        else:
+            hyps.append(f"Hypothesis 1: '{filename}' reflects an unaltered capture of the scene ({facts.get('location_inference', 'location unverified')}).")
+        hyps.append("Hypothesis 2: Salient visual regions detected by OpenCV may contain key physical objects or entry/exit markers.")
+        hyps.append("Hypothesis 3: Embedded EXIF metadata/timestamps may align this image with adjacent timeline evidence if device clock is corroborated.")
+    elif kind == "audio":
+        hyps.append(f"Hypothesis 1: Acoustic profile suggests activity in '{facts.get('location_inference', 'Unspecified Environment')}' (unverified).")
+        hyps.append("Hypothesis 2: Detected speech/acoustic bursts indicate key interaction windows requiring transcript & speaker verification.")
+        hyps.append("Hypothesis 3: Witness or ambient audio cues may corroborate visual motion peaks from nearby video streams.")
+    elif kind == "video":
+        peaks = forensics.get("motion_peaks") or []
+        peak_str = f"near {', '.join(str(p['timestamp_sec']) + 's' for p in peaks[:3])}" if peaks else "across sampled frames"
+        hyps.append(f"Hypothesis 1: Inter-frame motion changes {peak_str} may correspond to subject entry, exit, or physical action.")
+        hyps.append("Hypothesis 2: Steady low-delta intervals may represent pre-incident baseline or post-incident inactivity.")
+        hyps.append("Hypothesis 3: Cross-referencing video timestamps with audio/EXIF records can confirm sequence synchronization.")
+    else:
+        hyps.append(f"Hypothesis 1: Indicators extracted from '{filename}' may link external accounts, devices, or IPs to the incident.")
+        hyps.append("Hypothesis 2: Log timestamps may establish digital access or override sequences prior to physical events.")
+        hyps.append("Hypothesis 3: Cross-checking hashes and identifiers in the Link Graph may uncover shared infrastructure.")
+    return hyps[:3]
+
+
+def check_multimodal_consistency(evidence: list[dict[str, Any]]) -> dict[str, Any]:
+    """Cross-check inferred locations and entities across visual, audio, and text modalities."""
+    buckets: dict[str, set[str]] = {"audio": set(), "visual": set(), "text": set()}
+    for e in evidence:
+        mt = str(e.get("media_type") or "")
+        a = e.get("analysis_obj") or {}
+        f = e.get("forensics") or {}
+        loc = str(a.get("location_inference") or (a.get("facts") or {}).get("location_inference") or "").strip()
+        locs: list[str] = []
+        if loc and loc != "Unspecified Environment":
+            locs.append(loc.split("/")[0].strip().lower())
+        for w_loc in (a.get("facts") or {}).get("where") or []:
+            if w_loc:
+                locs.append(str(w_loc).split("/")[0].strip().lower())
+        if mt.startswith("audio/"):
+            buckets["audio"].update(locs)
+        elif mt.startswith(("image/", "video/")):
+            buckets["visual"].update(locs)
+        else:
+            buckets["text"].update(locs)
+
+    matches: list[dict[str, Any]] = []
+    pairs = [("audio", "visual"), ("audio", "text"), ("visual", "text")]
+    for m1, m2 in pairs:
+        common = sorted(buckets[m1].intersection(buckets[m2]))
+        if common:
+            matches.append({"type": "location", "values": common, "sources": [m1, m2]})
+
+    active_mods = [k for k, v in buckets.items() if v]
+    conflicts: list[str] = []
+    if len(active_mods) >= 2 and not matches:
+        conflicts.append("Distinct environment labels inferred across modalities; verify whether recordings come from separate locations.")
+    score = round(min(1.0, 0.5 + 0.25 * len(matches)), 2) if active_mods else 0.0
+    return {"overall_score": score, "matches": matches, "conflicts": conflicts}
 
 
 CRIME_TAXONOMY: dict[str, tuple[str, ...]] = {
