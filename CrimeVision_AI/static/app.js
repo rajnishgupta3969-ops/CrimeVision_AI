@@ -1415,7 +1415,12 @@ function openInspector(evId) {
         return { time: `${mm}:${ss}`, text: ae.description || ae.category || "Audio marker" };
       });
 
+  const capBanner = cap
+    ? `<div class="scenario-card" style="margin:0 0 10px;"><b>AI Scene Summary:</b> <span style="white-space:pre-line;">${esc(cap)}</span></div>`
+    : "";
+
   const tilesHtml = `
+    ${capBanner}
     <div class="intel-tiles">
       <div class="intel-tile"><span>Objects</span><b>${esc(String(objCount))}</b></div>
       <div class="intel-tile"><span>Persons</span><b>${esc(String(peopleCnt))}</b></div>
@@ -1470,7 +1475,7 @@ function openInspector(evId) {
       <button type="button" class="btn glass sm" id="inspPdfBtn">Download PDF Report</button>
     </div>
     <div class="insp-ask-box">
-      <div class="eyebrow">ASK AI ABOUT THIS EVIDENCE</div>
+      <div class="eyebrow">ASK AI ABOUT THIS ${esc(ev.media_type.startsWith("image/") ? "IMAGE" : ev.media_type.startsWith("audio/") ? "AUDIO" : ev.media_type.startsWith("video/") ? "VIDEO" : "EVIDENCE")}</div>
       <div id="inspAskLog" class="insp-ask-log"></div>
       <form id="inspAskForm" class="insp-ask-form">
         <input id="inspAskInput" class="input" placeholder="Ask about objects, transcript, or timeline…" autocomplete="off">
