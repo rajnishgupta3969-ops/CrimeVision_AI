@@ -1,620 +1,687 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>CrimeVision AI — Forensic Intelligence Platform</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><circle cx='12' cy='12' r='10' fill='%234f7cff'/></svg>">
+  <link rel="icon"
+    href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><circle cx='12' cy='12' r='10' fill='%234f7cff'/></svg>">
   <link rel="stylesheet" href="/static/style.css?v=38">
 </head>
+
 <body class="dark">
-<canvas id="bgCanvas" class="bg-canvas" aria-hidden="true"></canvas>
-<canvas id="confettiCanvas" class="confetti-canvas" aria-hidden="true"></canvas>
+  <canvas id="bgCanvas" class="bg-canvas" aria-hidden="true"></canvas>
+  <canvas id="confettiCanvas" class="confetti-canvas" aria-hidden="true"></canvas>
 
-<div class="app">
-  <!-- SIDEBAR -->
-  <aside class="sidebar">
-    <div class="brand">
-      <div class="brandmark">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/><circle cx="11" cy="11" r="3"/></svg>
-      </div>
-      <div>
-        <b>CrimeVision</b>
-        <small>FORENSIC INTELLIGENCE</small>
-      </div>
-    </div>
-
-    <div class="side-section">
-      <span class="side-label">WORKSPACE</span>
-      <button class="nav active" id="homeNav">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
-        <span>Command Center</span>
-      </button>
-      <button class="nav" id="newCaseNav">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14"/></svg>
-        <span>New Investigation</span>
-      </button>
-      <button class="nav" id="demoNav">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-        <span>Launch Demo Mystery</span>
-      </button>
-      <button class="nav" id="cmdPaletteBtn">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-        <span>Command Palette</span>
-        <kbd>Ctrl+K</kbd>
-      </button>
-    </div>
-
-    <div class="side-section flex-grow">
-      <span class="side-label">ACTIVE CASES</span>
-      <div id="caseList" class="case-list"></div>
-    </div>
-
-    <div class="side-bottom">
-      <div class="rank-pill">
-        <div class="rank-head">
-          <span id="rankTitle">Field Sleuth</span>
-          <span id="rankXp" class="mono">0 clues</span>
+  <div class="app">
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brandmark">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.3-4.3" />
+            <circle cx="11" cy="11" r="3" />
+          </svg>
         </div>
-        <div class="rank-track"><div id="rankBarFill" class="rank-fill" style="width:12%"></div></div>
-      </div>
-
-      <div class="side-controls">
-        <button class="icon-pill" id="sfxToggle" title="Toggle Sound FX">SFX ON</button>
-        <button class="icon-pill" id="themeToggle" title="Switch Theme">Light</button>
-      </div>
-
-      <div class="vault-status">
-        <span class="live-dot"></span>
-        <span>Local Vault · <span id="utcClock" class="mono">--:--:--</span></span>
-      </div>
-    </div>
-  </aside>
-
-  <!-- MAIN CONTENT -->
-  <main class="main">
-    <header class="topbar">
-      <div class="crumb-block">
-        <div class="eyebrow">INVESTIGATION SUITE / <span id="caseCrumb">COMMAND CENTER</span></div>
-        <h1 id="pageTitle">Command Center</h1>
-      </div>
-      <div class="header-right">
-        <span class="status-chip" id="headerStatus"><i></i> Engine Ready</span>
-        <button class="btn subtle" id="settingsBtn">AI Config</button>
-        <button class="btn subtle" id="demoTopBtn">Demo Case</button>
-        <button class="btn primary" id="newCaseBtn">+ New Case</button>
-      </div>
-    </header>
-
-    <!-- OVERVIEW -->
-    <section id="overview">
-      <div class="hero-card spotlight-card">
-        <div class="hero-copy">
-          <div class="hero-badge">
-            <span class="pulse-ring"></span>
-            MULTIMODAL DIGITAL FORENSICS &amp; CASE INTELLIGENCE
-          </div>
-          <h2>Turn chaotic evidence into<br><span>decisive clarity.</span></h2>
-          <p>Analyze photos, video streams, witness audio, and server logs inside a cryptographic SHA-256 vault. Inspect tampering with live ELA split-sliders, trace entities on a neural graph, and reconstruct timelines effortlessly.</p>
-          <div class="hero-cta">
-            <button class="btn primary lg" id="demoHeroBtn">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-              Launch Interactive Demo Case
-            </button>
-            <button class="btn glass lg" id="startCase">Create Investigation</button>
-          </div>
-          <div class="hero-tags">
-            <span>SHA-256 Custody</span>
-            <span>ELA Split-Slider</span>
-            <span>Hex Spoof Guard</span>
-            <span>Video Action Scan</span>
-            <span>Case Pinboard</span>
-          </div>
-        </div>
-        <div class="hero-visual" aria-hidden="true">
-          <canvas id="holoCanvas" width="320" height="320"></canvas>
-          <div class="holo-meta" id="heroSkyCaption">SCANNER STANDBY</div>
-        </div>
-      </div>
-
-      <!-- 4 KPI CARDS -->
-      <div class="stats">
-        <div class="stat spotlight-card">
-          <div class="stat-top"><span>Active Dossiers</span><span class="stat-tag">VAULT</span></div>
-          <b id="statCases" class="kpi">0</b>
-          <small>Local encrypted SQLite + JSON</small>
-        </div>
-        <div class="stat spotlight-card">
-          <div class="stat-top"><span>Evidence Artifacts</span><span class="stat-tag">MEDIA</span></div>
-          <b id="statEvidence" class="kpi">0</b>
-          <small id="statVerifiedHint">0 human-verified</small>
-        </div>
-        <div class="stat spotlight-card">
-          <div class="stat-top"><span>Ambient Night Light</span><span class="stat-tag" id="sideMoonIcon">SKY</span></div>
-          <b id="statSky">--</b>
-          <small id="skyHint">Lunar visibility ephemeris</small>
-        </div>
-        <div class="stat spotlight-card">
-          <div class="stat-top"><span>Analysis Engine</span><span class="stat-tag">MULTIMODAL</span></div>
-          <b id="statAI">LOCAL</b>
-          <small id="aiHint">EXIF · ELA · HEX · SHA-256</small>
-        </div>
-      </div>
-
-      <!-- CASE DIRECTORY -->
-      <div class="section-bar">
         <div>
-          <h2>Investigations</h2>
-          <p class="muted">Select a dossier to launch the forensic workbench</p>
+          <b>CrimeVision</b>
+          <small>FORENSIC INTELLIGENCE</small>
         </div>
-        <div class="filters">
-          <input id="caseSearchInput" class="input" placeholder="Search cases, locations, leads…">
-          <select id="caseStatusFilter" class="input select">
-            <option value="">All Statuses</option>
+      </div>
+
+      <div class="side-section">
+        <span class="side-label">WORKSPACE</span>
+        <button class="nav active" id="homeNav">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <rect x="3" y="3" width="7" height="7" rx="1.5" />
+            <rect x="14" y="3" width="7" height="7" rx="1.5" />
+            <rect x="3" y="14" width="7" height="7" rx="1.5" />
+            <rect x="14" y="14" width="7" height="7" rx="1.5" />
+          </svg>
+          <span>Command Center</span>
+        </button>
+        <button class="nav" id="newCaseNav">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          <span>New Investigation</span>
+        </button>
+        <button class="nav" id="demoNav">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+          </svg>
+          <span>Launch Demo Mystery</span>
+        </button>
+        <button class="nav" id="cmdPaletteBtn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.3-4.3" />
+          </svg>
+          <span>Command Palette</span>
+          <kbd>Ctrl+K</kbd>
+        </button>
+      </div>
+
+      <div class="side-section flex-grow">
+        <span class="side-label">ACTIVE CASES</span>
+        <div id="caseList" class="case-list"></div>
+      </div>
+
+      <div class="side-bottom">
+        <div class="rank-pill">
+          <div class="rank-head">
+            <span id="rankTitle">Field Sleuth</span>
+            <span id="rankXp" class="mono">0 clues</span>
+          </div>
+          <div class="rank-track">
+            <div id="rankBarFill" class="rank-fill" style="width:12%"></div>
+          </div>
+        </div>
+
+        <div class="side-controls">
+          <button class="icon-pill" id="sfxToggle" title="Toggle Sound FX">SFX ON</button>
+          <button class="icon-pill" id="themeToggle" title="Switch Theme">Light</button>
+        </div>
+
+        <div class="vault-status">
+          <span class="live-dot"></span>
+          <span>Local Vault · <span id="utcClock" class="mono">--:--:--</span></span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main">
+      <header class="topbar">
+        <div class="crumb-block">
+          <div class="eyebrow">INVESTIGATION SUITE / <span id="caseCrumb">COMMAND CENTER</span></div>
+          <h1 id="pageTitle">Command Center</h1>
+        </div>
+        <div class="header-right">
+          <span class="status-chip" id="headerStatus"><i></i> Engine Ready</span>
+          <button class="btn subtle" id="settingsBtn">AI Config</button>
+          <button class="btn subtle" id="demoTopBtn">Demo Case</button>
+          <button class="btn primary" id="newCaseBtn">+ New Case</button>
+        </div>
+      </header>
+
+      <!-- OVERVIEW -->
+      <section id="overview">
+        <div class="hero-card spotlight-card">
+          <div class="hero-copy">
+            <div class="hero-badge">
+              <span class="pulse-ring"></span>
+              MULTIMODAL DIGITAL FORENSICS &amp; CASE INTELLIGENCE
+            </div>
+            <h2>Turn chaotic evidence into<br><span>decisive clarity.</span></h2>
+            <p>Analyze photos, video streams, witness audio, and server logs inside a cryptographic SHA-256 vault.
+              Inspect tampering with live ELA split-sliders, trace entities on a neural graph, and reconstruct timelines
+              effortlessly.</p>
+            <div class="hero-cta">
+              <button class="btn primary lg" id="demoHeroBtn">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+                </svg>
+                Launch Interactive Demo Case
+              </button>
+              <button class="btn glass lg" id="startCase">Create Investigation</button>
+            </div>
+            <div class="hero-tags">
+              <span>SHA-256 Custody</span>
+              <span>ELA Split-Slider</span>
+              <span>Hex Spoof Guard</span>
+              <span>Video Action Scan</span>
+              <span>Case Pinboard</span>
+            </div>
+          </div>
+          <div class="hero-visual" aria-hidden="true">
+            <canvas id="holoCanvas" width="320" height="320"></canvas>
+            <div class="holo-meta" id="heroSkyCaption">SCANNER STANDBY</div>
+          </div>
+        </div>
+
+        <!-- 4 KPI CARDS -->
+        <div class="stats">
+          <div class="stat spotlight-card">
+            <div class="stat-top"><span>Active Dossiers</span><span class="stat-tag">VAULT</span></div>
+            <b id="statCases" class="kpi">0</b>
+            <small>Local encrypted SQLite + JSON</small>
+          </div>
+          <div class="stat spotlight-card">
+            <div class="stat-top"><span>Evidence Artifacts</span><span class="stat-tag">MEDIA</span></div>
+            <b id="statEvidence" class="kpi">0</b>
+            <small id="statVerifiedHint">0 human-verified</small>
+          </div>
+          <div class="stat spotlight-card">
+            <div class="stat-top"><span>Ambient Night Light</span><span class="stat-tag" id="sideMoonIcon">SKY</span>
+            </div>
+            <b id="statSky">--</b>
+            <small id="skyHint">Lunar visibility ephemeris</small>
+          </div>
+          <div class="stat spotlight-card">
+            <div class="stat-top"><span>Analysis Engine</span><span class="stat-tag">MULTIMODAL</span></div>
+            <b id="statAI">LOCAL</b>
+            <small id="aiHint">EXIF · ELA · HEX · SHA-256</small>
+          </div>
+        </div>
+
+        <!-- CASE DIRECTORY -->
+        <div class="section-bar">
+          <div>
+            <h2>Investigations</h2>
+            <p class="muted">Select a dossier to launch the forensic workbench</p>
+          </div>
+          <div class="filters">
+            <input id="caseSearchInput" class="input" placeholder="Search cases, locations, leads…">
+            <select id="caseStatusFilter" class="input select">
+              <option value="">All Statuses</option>
+              <option value="Open">Open</option>
+              <option value="Active Analysis">Active Analysis</option>
+              <option value="Under Review">Under Review</option>
+              <option value="Closed">Closed</option>
+            </select>
+          </div>
+        </div>
+        <div id="recentCases" class="recent-grid">
+          <div class="empty-state">No investigations yet. Click <b>Launch Interactive Demo Case</b> to explore the full
+            suite instantly.</div>
+        </div>
+      </section>
+
+      <!-- ACTIVE CASE WORKSPACE -->
+      <section id="workspace" class="hidden">
+        <div class="case-header">
+          <div>
+            <div class="case-badges">
+              <span id="activeStatusBadge" class="badge">Open</span>
+              <span id="activePriorityBadge" class="badge priority">Standard</span>
+              <span id="classPrimaryBadge" class="badge accent hidden">Unclassified</span>
+            </div>
+            <h2 id="activeTitle">Case Title</h2>
+            <p id="activeMeta" class="muted"></p>
+          </div>
+          <div class="case-actions">
+            <div class="search-wrap">
+              <input id="globalCaseSearch" class="input" placeholder="Search clues, entities, notes…">
+            </div>
+            <button class="btn glass" id="compareBtn">Compare</button>
+            <button class="btn glass" id="editCaseBtn">Edit</button>
+            <button class="btn glass" id="quickAuditBtn">Verify SHA-256</button>
+            <button class="btn glass" id="bundleBtn">JSON</button>
+            <button class="btn primary" id="reportBtn">Export PDF</button>
+          </div>
+        </div>
+
+        <div id="globalSearchResults" class="card search-results hidden"></div>
+
+        <!-- TELEMETRY & CLASSIFICATION STRIP -->
+        <div class="telemetry-strip">
+          <div class="tel-card tel-ring">
+            <svg class="ring-svg" viewBox="0 0 64 64">
+              <circle class="ring-bg" cx="32" cy="32" r="26"></circle>
+              <circle id="verifyRingArc" class="ring-fg" cx="32" cy="32" r="26" stroke-dasharray="163.36"
+                stroke-dashoffset="163.36"></circle>
+            </svg>
+            <div>
+              <span class="eyebrow">VERIFIED</span>
+              <b id="telVerifyPct">0%</b>
+              <small id="telVerifyRatio">0 / 0 clues</small>
+            </div>
+          </div>
+          <div class="tel-card">
+            <span class="eyebrow">EVIDENCE MIX</span>
+            <div id="telMediaBars" class="media-bars"></div>
+          </div>
+          <div class="tel-card" id="classificationCard">
+            <span class="eyebrow">CRIME CLASSIFICATION LEAD</span>
+            <b id="classPrimaryTitle" style="display:block;font-size:14px;margin:4px 0;">Pending Evidence</b>
+            <div id="classBarsGrid" class="mini-class-bars"></div>
+          </div>
+          <div class="tel-card" id="telCelestialCard">
+            <span class="eyebrow">SCENE LIGHTING &amp; SKY</span>
+            <b id="caseMoonPhase" style="display:block;font-size:14px;margin:4px 0;">--</b>
+            <small id="caseVisibility" style="display:block;color:var(--muted);">--</small>
+            <small id="telEntitiesAlerts" style="display:block;color:var(--accent);margin-top:3px;">0 nodes · 0
+              alerts</small>
+          </div>
+        </div>
+
+        <div id="anomalyBanner" class="alert-strip hidden"></div>
+
+        <!-- SEGMENTED NAVIGATION TABS -->
+        <nav class="tab-bar" role="tablist">
+          <button class="tab active" data-tab="evidence">Forensic Lab</button>
+          <button class="tab" data-tab="pinboard">Detective Board</button>
+          <button class="tab" data-tab="timeline">Timeline</button>
+          <button class="tab" data-tab="graph">Link Graph</button>
+          <button class="tab" data-tab="hypotheses">Leads &amp; Theories</button>
+          <button class="tab" data-tab="custody">Custody Ledger</button>
+          <button class="tab" data-tab="chat">AI Assistant</button>
+        </nav>
+
+        <!-- TAB 1: MASTER-DETAIL FORENSIC LAB -->
+        <div id="tab-evidence" class="tab-panel">
+          <div class="lab-split">
+            <!-- LEFT COLUMN: INTAKE + LOCKER -->
+            <div class="lab-left">
+              <label class="dropzone" id="drop">
+                <input id="fileInput" type="file" multiple
+                  accept="image/*,video/*,audio/*,.pdf,.txt,.csv,.json,.log,.md,.xml,.html">
+                <div class="drop-icon">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="17 8 12 3 7 8" />
+                    <line x1="12" y1="3" x2="12" y2="15" />
+                  </svg>
+                </div>
+                <div>
+                  <b>Drop evidence files</b>
+                  <span>Images, video, audio, PDF &amp; logs</span>
+                </div>
+              </label>
+              <div id="uploadStatus" class="upload-msg"></div>
+
+              <div class="card locker-card">
+                <div class="card-head">
+                  <h3>Evidence Locker</h3>
+                  <span id="evidenceCount" class="mono muted">0 files</span>
+                </div>
+                <input id="evidenceSearch" class="input full" placeholder="Filter by name, tag, hash…">
+                <div id="evidenceList" class="evidence-list">
+                  <div class="empty-state">No evidence uploaded yet.</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- RIGHT COLUMN: WORKBENCH INSPECTOR -->
+            <div class="lab-right">
+              <div id="inspectorEmpty" class="card empty-workbench">
+                <div class="empty-orb">
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                    <circle cx="11" cy="11" r="8" />
+                    <path d="m21 21-4.3-4.3" />
+                  </svg>
+                </div>
+                <h3>Select an evidence artifact</h3>
+                <p>Upload files on the left or choose an item from the Evidence Locker to inspect ELA tampering maps,
+                  Sobel edge filters, video action timelines, hex dumps, and AI observations.</p>
+              </div>
+
+              <div id="inspectorPanel" class="card workbench hidden">
+                <div class="wb-head">
+                  <div>
+                    <h3 id="inspTitle">Artifact</h3>
+                    <p id="inspSubtitle" class="muted"></p>
+                  </div>
+                  <div class="wb-head-actions">
+                    <button class="btn glass sm" id="reanalyzeBtn">Re-Scan AI</button>
+                    <button class="btn danger sm" id="deleteEvBtn">Remove</button>
+                    <button class="btn subtle sm" id="closeInspector">Close</button>
+                  </div>
+                </div>
+
+                <!-- WORKBENCH SUB-TABS -->
+                <div class="subtab-bar">
+                  <button class="subtab active" data-sub="media">Media &amp; Filters</button>
+                  <button class="subtab" data-sub="intel">Scene &amp; Observations</button>
+                  <button class="subtab" data-sub="hex">Metadata &amp; Hex</button>
+                  <button class="subtab" data-sub="verify">Verify &amp; Transcript</button>
+                </div>
+
+                <!-- SUBTAB 1: MEDIA LAB -->
+                <div id="sub-media" class="subtab-panel">
+                  <div id="inspMediaStage" class="media-stage"></div>
+                  <div id="inspSubTools" class="sub-tools"></div>
+                  <div id="inspBookmarksBox" class="bookmarks-box hidden">
+                    <div class="card-head">
+                      <h4 id="bmBoxTitle">Markers</h4>
+                    </div>
+                    <div class="bm-add">
+                      <input id="bmNote" class="input" placeholder="Pin label at current timestamp/point…">
+                      <button class="btn glass sm" id="addBookmarkBtn">+ Add Marker</button>
+                    </div>
+                    <div id="inspBookmarksList" class="bookmarks-list"></div>
+                  </div>
+                </div>
+
+                <!-- SUBTAB 2: SCENE & AI OBSERVATIONS -->
+                <div id="sub-intel" class="subtab-panel hidden">
+                  <div id="inspAnalysisBody"></div>
+                </div>
+
+                <!-- SUBTAB 3: METADATA & HEX -->
+                <div id="sub-hex" class="subtab-panel hidden">
+                  <div id="inspTechMeta" class="tech-meta"></div>
+                  <div class="hex-header">
+                    <span>Binary Header &amp; Payload Inspector</span>
+                    <button class="btn glass sm" id="toggleHexBtn">Load Hex Dump</button>
+                  </div>
+                  <div id="inspHexBox" class="hex-box hidden"></div>
+                </div>
+
+                <!-- SUBTAB 4: VERIFY & TRANSCRIPT -->
+                <div id="sub-verify" class="subtab-panel hidden">
+                  <div class="verify-grid">
+                    <label>Verification Status
+                      <select id="inspVerifyStatus" class="input select">
+                        <option value="Pending Review">Pending Review</option>
+                        <option value="Human Verified">Human Verified</option>
+                        <option value="Disputed">Disputed</option>
+                        <option value="Inconclusive">Inconclusive</option>
+                      </select>
+                    </label>
+                    <label>Classification Tags
+                      <input id="inspTags" class="input" placeholder="Key Clue, Vehicle, Verified">
+                    </label>
+                  </div>
+                  <label class="field-block" id="inspTranscriptWrap">Audio / Witness Statement Transcript
+                    <textarea id="inspTranscript" rows="3"
+                      placeholder="AI transcription or manual witness statement…"></textarea>
+                  </label>
+                  <label class="field-block">Investigator Field Notes
+                    <textarea id="inspNotes" rows="3"
+                      placeholder="Record deductions, corroboration notes, or lab findings…"></textarea>
+                  </label>
+                  <div class="verify-footer">
+                    <button class="btn primary" id="saveAnnotationBtn">Save Verification</button>
+                    <span id="saveAnnotationMsg" class="muted"></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: DETECTIVE CASE BOARD -->
+        <div id="tab-pinboard" class="tab-panel hidden">
+          <div class="card">
+            <div class="card-head wrap">
+              <div>
+                <h3>Detective Case Board</h3>
+                <p class="muted">Drag cards to organize your investigation and link clues with color-coded threads.</p>
+              </div>
+              <div class="board-controls">
+                <select id="boardThemeSelect" class="input select">
+                  <option value="grid">Obsidian Blueprint</option>
+                  <option value="cork">Classic Corkboard</option>
+                  <option value="velvet">Midnight Slate</option>
+                </select>
+                <select id="threadColorSelect" class="input select">
+                  <option value="crimson">Red Thread (Motive / Link)</option>
+                  <option value="gold">Amber Thread (Timeline)</option>
+                  <option value="cyan">Cyan Thread (Corroboration)</option>
+                </select>
+                <button class="btn primary sm" id="connectThreadBtn">Connect Thread</button>
+                <button class="btn subtle sm" id="clearThreadsBtn">Clear</button>
+              </div>
+            </div>
+            <div id="pinboardHint" class="muted small-hint">Drag any card freely. Click "Connect Thread" then select two
+              cards to string them together.</div>
+            <div id="pinboardStage" class="pinboard-stage grid">
+              <svg id="pinboardSvg" class="pinboard-svg"></svg>
+              <div id="pinboardCards" class="pinboard-cards"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: UNIFIED TIMELINE -->
+        <div id="tab-timeline" class="tab-panel hidden">
+          <div class="card">
+            <div class="card-head wrap">
+              <div>
+                <h3>Chronological Reconstruction</h3>
+                <p class="muted">Incident anchor, video actions, unverified EXIF timestamps, and detective entries.</p>
+              </div>
+              <div class="tl-filters">
+                <button class="chip active" data-tl="ALL">All</button>
+                <button class="chip" data-tl="VIDEO_ACTION">Video Actions</button>
+                <button class="chip" data-tl="METADATA_UNVERIFIED">EXIF Metadata</button>
+                <button class="chip" data-tl="INGESTION">Ingestion</button>
+                <button class="chip" data-tl="INVESTIGATOR">Detective</button>
+              </div>
+            </div>
+
+            <form id="timelineForm" class="inline-form">
+              <input id="tlTime" class="input" placeholder="Timestamp (2026-12-15T14:30:00)" required>
+              <input id="tlTitle" class="input" placeholder="Event title" required>
+              <input id="tlDetail" class="input" placeholder="Details / witness reference">
+              <select id="tlEvidenceSelect" class="input select">
+                <option value="">No linked file</option>
+              </select>
+              <button class="btn primary">Add Event</button>
+            </form>
+
+            <div id="timelineList" class="timeline"></div>
+          </div>
+        </div>
+
+        <!-- TAB 4: LINK GRAPH & GEOSPATIAL -->
+        <div id="tab-graph" class="tab-panel hidden">
+          <div class="card">
+            <div class="card-head wrap">
+              <div>
+                <h3>Entity &amp; Evidence Link Graph</h3>
+                <p class="muted">Force-directed correlation across files, devices, software, GPS coordinates, and
+                  extracted indicators.</p>
+              </div>
+              <button class="btn glass sm" id="resetGraphBtn">Re-Simulate</button>
+            </div>
+            <div class="graph-legend">
+              <span class="leg case">● Case</span>
+              <span class="leg evidence">● Evidence</span>
+              <span class="leg device">● Device</span>
+              <span class="leg software">● Software</span>
+              <span class="leg location">● GPS</span>
+              <span class="leg entity">● Entity</span>
+              <span class="leg tag">● Tag</span>
+            </div>
+            <div class="graph-wrap">
+              <canvas id="graphCanvas" width="980" height="480"></canvas>
+              <div id="graphNodeInfo" class="graph-info">Click any node in the graph to inspect its linked evidence.
+              </div>
+            </div>
+          </div>
+
+          <div id="gpsRadarPanel" class="card hidden" style="margin-top:14px;">
+            <div class="card-head">
+              <h3>Geotagged Coordinates</h3>
+            </div>
+            <div id="gpsList" class="gps-grid"></div>
+          </div>
+        </div>
+
+        <!-- TAB 5: LEADS & HYPOTHESES -->
+        <div id="tab-hypotheses" class="tab-panel hidden">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h3>Investigative Leads &amp; Theories</h3>
+                <p class="muted">Track working hypotheses and confidence levels separately from verified observations.
+                </p>
+              </div>
+            </div>
+
+            <form id="hypForm" class="inline-form hyp-cols">
+              <input id="hypTitle" class="input" placeholder="Hypothesis or lead headline…" required>
+              <input id="hypRationale" class="input" placeholder="Supporting clues or rationale…">
+              <select id="hypStatus" class="input select">
+                <option value="Active Lead">Active Lead</option>
+                <option value="Corroborated">Corroborated</option>
+                <option value="Needs Verification">Needs Verification</option>
+                <option value="Ruled Out">Ruled Out</option>
+              </select>
+              <input id="hypConf" class="input" type="number" min="0" max="100" value="65" title="Confidence %">
+              <button class="btn primary">Add Lead</button>
+            </form>
+
+            <div id="hypothesesList" class="hyp-grid"></div>
+          </div>
+        </div>
+
+        <!-- TAB 6: CHAIN OF CUSTODY -->
+        <div id="tab-custody" class="tab-panel hidden">
+          <div class="card">
+            <div class="card-head wrap">
+              <div>
+                <h3>Cryptographic Custody Ledger</h3>
+                <p class="muted">Tamper-evident SHA-256 hash chain and batch disk integrity scanner.</p>
+              </div>
+              <button class="btn primary" id="runIntegrityBtn">Run Batch SHA-256 Audit</button>
+            </div>
+            <div id="integrityResults" class="integrity-results hidden"></div>
+            <div class="table-wrap">
+              <table class="audit-table">
+                <thead>
+                  <tr>
+                    <th>Time (UTC)</th>
+                    <th>Action</th>
+                    <th>Actor</th>
+                    <th>Details</th>
+                    <th>Record Hash</th>
+                  </tr>
+                </thead>
+                <tbody id="auditTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 7: AI CASE ASSISTANT -->
+        <div id="tab-chat" class="tab-panel hidden">
+          <div class="chat-layout">
+            <div class="card chat-card">
+              <div class="card-head">
+                <div>
+                  <h3>Case Intelligence Assistant</h3>
+                  <p class="muted">Grounded in uploaded evidence, forensics, transcripts, and notes</p>
+                </div>
+                <span class="badge">Grounded Context</span>
+              </div>
+              <div id="chatMessages" class="messages"></div>
+              <form id="chatForm" class="chat-form">
+                <input id="chatInput" class="input"
+                  placeholder="Ask about clues, tampering red flags, timeline contradictions…" autocomplete="off">
+                <button class="btn primary">Send</button>
+              </form>
+            </div>
+            <aside class="card prompt-card">
+              <h4>Quick Prompts</h4>
+              <button class="suggest">Summarize all clues, hashes, and top leads.</button>
+              <button class="suggest">What tampering signals or EXIF anomalies were detected?</button>
+              <button class="suggest">Where are the main timeline gaps or contradictions?</button>
+              <button class="suggest">Draft a verification checklist for this case.</button>
+              <p class="muted small-hint" style="margin-top:14px;">AI outputs are investigative leads only. Always
+                verify against original files.</p>
+            </aside>
+          </div>
+        </div>
+
+        <!-- Hidden compatibility container for summary rendering -->
+        <div id="analysisList" class="hidden"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- CREATE / EDIT CASE MODAL -->
+  <div id="modal" class="modal hidden">
+    <form id="caseForm" class="modal-card">
+      <button type="button" class="close" id="closeModal">×</button>
+      <div class="eyebrow" id="modalEyebrow">NEW INVESTIGATION</div>
+      <h2 id="modalTitle">Open Case File</h2>
+      <input type="hidden" name="id" id="modalCaseId">
+      <label>Case title<input class="input" name="title" id="fTitle" required
+          placeholder="e.g. Harbor Warehouse Breach"></label>
+      <div class="modal-two">
+        <label>Status
+          <select name="status" id="fStatus" class="input select">
             <option value="Open">Open</option>
             <option value="Active Analysis">Active Analysis</option>
             <option value="Under Review">Under Review</option>
             <option value="Closed">Closed</option>
           </select>
-        </div>
+        </label>
+        <label>Priority
+          <select name="priority" id="fPriority" class="input select">
+            <option value="Standard">Standard</option>
+            <option value="High">High</option>
+            <option value="Critical">Critical</option>
+          </select>
+        </label>
       </div>
-      <div id="recentCases" class="recent-grid">
-        <div class="empty-state">No investigations yet. Click <b>Launch Interactive Demo Case</b> to explore the full suite instantly.</div>
+      <label>Lead investigator<input class="input" name="investigator" id="fInvestigator"
+          placeholder="e.g. Det. R. Sharma"></label>
+      <label>Location<input class="input" name="location" id="fLocation" placeholder="Incident location"></label>
+      <label>Incident date<input class="input" name="incident_date" id="fIncidentDate"
+          placeholder="YYYY-MM-DDTHH:MM"></label>
+      <label>Initial notes<textarea class="input" name="notes" id="fNotes" rows="3"
+          placeholder="Briefing notes…"></textarea></label>
+      <div class="modal-footer">
+        <button type="button" class="btn danger hidden" id="deleteCaseBtn">Delete</button>
+        <button class="btn primary full" id="modalSubmitBtn">Open Case File</button>
       </div>
-    </section>
+    </form>
+  </div>
 
-    <!-- ACTIVE CASE WORKSPACE -->
-    <section id="workspace" class="hidden">
-      <div class="case-header">
-        <div>
-          <div class="case-badges">
-            <span id="activeStatusBadge" class="badge">Open</span>
-            <span id="activePriorityBadge" class="badge priority">Standard</span>
-            <span id="classPrimaryBadge" class="badge accent hidden">Unclassified</span>
-          </div>
-          <h2 id="activeTitle">Case Title</h2>
-          <p id="activeMeta" class="muted"></p>
-        </div>
-        <div class="case-actions">
-          <div class="search-wrap">
-            <input id="globalCaseSearch" class="input" placeholder="Search clues, entities, notes…">
-          </div>
-          <button class="btn glass" id="compareBtn">Compare</button>
-          <button class="btn glass" id="editCaseBtn">Edit</button>
-          <button class="btn glass" id="quickAuditBtn">Verify SHA-256</button>
-          <button class="btn glass" id="bundleBtn">JSON</button>
-          <button class="btn primary" id="reportBtn">Export PDF</button>
-        </div>
+  <!-- COMPARE MODAL -->
+  <div id="compareModal" class="modal hidden">
+    <div class="modal-card wide-modal">
+      <button type="button" class="close" id="closeCompare">×</button>
+      <div class="eyebrow">SIDE-BY-SIDE COMPARISON</div>
+      <h2>Compare Evidence Artifacts</h2>
+      <div class="modal-two">
+        <select id="cmpSelectA" class="input select"></select>
+        <select id="cmpSelectB" class="input select"></select>
       </div>
-
-      <div id="globalSearchResults" class="card search-results hidden"></div>
-
-      <!-- TELEMETRY & CLASSIFICATION STRIP -->
-      <div class="telemetry-strip">
-        <div class="tel-card tel-ring">
-          <svg class="ring-svg" viewBox="0 0 64 64">
-            <circle class="ring-bg" cx="32" cy="32" r="26"></circle>
-            <circle id="verifyRingArc" class="ring-fg" cx="32" cy="32" r="26" stroke-dasharray="163.36" stroke-dashoffset="163.36"></circle>
-          </svg>
-          <div>
-            <span class="eyebrow">VERIFIED</span>
-            <b id="telVerifyPct">0%</b>
-            <small id="telVerifyRatio">0 / 0 clues</small>
-          </div>
-        </div>
-        <div class="tel-card">
-          <span class="eyebrow">EVIDENCE MIX</span>
-          <div id="telMediaBars" class="media-bars"></div>
-        </div>
-        <div class="tel-card" id="classificationCard">
-          <span class="eyebrow">CRIME CLASSIFICATION LEAD</span>
-          <b id="classPrimaryTitle" style="display:block;font-size:14px;margin:4px 0;">Pending Evidence</b>
-          <div id="classBarsGrid" class="mini-class-bars"></div>
-        </div>
-        <div class="tel-card" id="telCelestialCard">
-          <span class="eyebrow">SCENE LIGHTING &amp; SKY</span>
-          <b id="caseMoonPhase" style="display:block;font-size:14px;margin:4px 0;">--</b>
-          <small id="caseVisibility" style="display:block;color:var(--muted);">--</small>
-          <small id="telEntitiesAlerts" style="display:block;color:var(--accent);margin-top:3px;">0 nodes · 0 alerts</small>
-        </div>
+      <div class="compare-grid">
+        <div id="cmpPaneA" class="cmp-pane"></div>
+        <div id="cmpPaneB" class="cmp-pane"></div>
       </div>
-
-      <div id="anomalyBanner" class="alert-strip hidden"></div>
-
-      <!-- SEGMENTED NAVIGATION TABS -->
-      <nav class="tab-bar" role="tablist">
-        <button class="tab active" data-tab="evidence">Forensic Lab</button>
-        <button class="tab" data-tab="pinboard">Detective Board</button>
-        <button class="tab" data-tab="timeline">Timeline</button>
-        <button class="tab" data-tab="graph">Link Graph</button>
-        <button class="tab" data-tab="hypotheses">Leads &amp; Theories</button>
-        <button class="tab" data-tab="custody">Custody Ledger</button>
-        <button class="tab" data-tab="chat">AI Assistant</button>
-      </nav>
-
-      <!-- TAB 1: MASTER-DETAIL FORENSIC LAB -->
-      <div id="tab-evidence" class="tab-panel">
-        <div class="lab-split">
-          <!-- LEFT COLUMN: INTAKE + LOCKER -->
-          <div class="lab-left">
-            <label class="dropzone" id="drop">
-              <input id="fileInput" type="file" multiple accept="image/*,video/*,audio/*,.pdf,.txt,.csv,.json,.log,.md,.xml,.html">
-              <div class="drop-icon">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-              </div>
-              <div>
-                <b>Drop evidence files</b>
-                <span>Images, video, audio, PDF &amp; logs</span>
-              </div>
-            </label>
-            <div id="uploadStatus" class="upload-msg"></div>
-
-            <div class="card locker-card">
-              <div class="card-head">
-                <h3>Evidence Locker</h3>
-                <span id="evidenceCount" class="mono muted">0 files</span>
-              </div>
-              <input id="evidenceSearch" class="input full" placeholder="Filter by name, tag, hash…">
-              <div id="evidenceList" class="evidence-list">
-                <div class="empty-state">No evidence uploaded yet.</div>
-              </div>
-            </div>
-          </div>
-
-          <!-- RIGHT COLUMN: WORKBENCH INSPECTOR -->
-          <div class="lab-right">
-            <div id="inspectorEmpty" class="card empty-workbench">
-              <div class="empty-orb">
-                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-              </div>
-              <h3>Select an evidence artifact</h3>
-              <p>Upload files on the left or choose an item from the Evidence Locker to inspect ELA tampering maps, Sobel edge filters, video action timelines, hex dumps, and AI observations.</p>
-            </div>
-
-            <div id="inspectorPanel" class="card workbench hidden">
-              <div class="wb-head">
-                <div>
-                  <h3 id="inspTitle">Artifact</h3>
-                  <p id="inspSubtitle" class="muted"></p>
-                </div>
-                <div class="wb-head-actions">
-                  <button class="btn glass sm" id="reanalyzeBtn">Re-Scan AI</button>
-                  <button class="btn danger sm" id="deleteEvBtn">Remove</button>
-                  <button class="btn subtle sm" id="closeInspector">Close</button>
-                </div>
-              </div>
-
-              <!-- WORKBENCH SUB-TABS -->
-              <div class="subtab-bar">
-                <button class="subtab active" data-sub="media">Media &amp; Filters</button>
-                <button class="subtab" data-sub="intel">Scene &amp; Observations</button>
-                <button class="subtab" data-sub="hex">Metadata &amp; Hex</button>
-                <button class="subtab" data-sub="verify">Verify &amp; Transcript</button>
-              </div>
-
-              <!-- SUBTAB 1: MEDIA LAB -->
-              <div id="sub-media" class="subtab-panel">
-                <div id="inspMediaStage" class="media-stage"></div>
-                <div id="inspSubTools" class="sub-tools"></div>
-                <div id="inspBookmarksBox" class="bookmarks-box hidden">
-                  <div class="card-head"><h4 id="bmBoxTitle">Markers</h4></div>
-                  <div class="bm-add">
-                    <input id="bmNote" class="input" placeholder="Pin label at current timestamp/point…">
-                    <button class="btn glass sm" id="addBookmarkBtn">+ Add Marker</button>
-                  </div>
-                  <div id="inspBookmarksList" class="bookmarks-list"></div>
-                </div>
-              </div>
-
-              <!-- SUBTAB 2: SCENE & AI OBSERVATIONS -->
-              <div id="sub-intel" class="subtab-panel hidden">
-                <div id="inspAnalysisBody"></div>
-              </div>
-
-              <!-- SUBTAB 3: METADATA & HEX -->
-              <div id="sub-hex" class="subtab-panel hidden">
-                <div id="inspTechMeta" class="tech-meta"></div>
-                <div class="hex-header">
-                  <span>Binary Header &amp; Payload Inspector</span>
-                  <button class="btn glass sm" id="toggleHexBtn">Load Hex Dump</button>
-                </div>
-                <div id="inspHexBox" class="hex-box hidden"></div>
-              </div>
-
-              <!-- SUBTAB 4: VERIFY & TRANSCRIPT -->
-              <div id="sub-verify" class="subtab-panel hidden">
-                <div class="verify-grid">
-                  <label>Verification Status
-                    <select id="inspVerifyStatus" class="input select">
-                      <option value="Pending Review">Pending Review</option>
-                      <option value="Human Verified">Human Verified</option>
-                      <option value="Disputed">Disputed</option>
-                      <option value="Inconclusive">Inconclusive</option>
-                    </select>
-                  </label>
-                  <label>Classification Tags
-                    <input id="inspTags" class="input" placeholder="Key Clue, Vehicle, Verified">
-                  </label>
-                </div>
-                <label class="field-block" id="inspTranscriptWrap">Audio / Witness Statement Transcript
-                  <textarea id="inspTranscript" rows="3" placeholder="AI transcription or manual witness statement…"></textarea>
-                </label>
-                <label class="field-block">Investigator Field Notes
-                  <textarea id="inspNotes" rows="3" placeholder="Record deductions, corroboration notes, or lab findings…"></textarea>
-                </label>
-                <div class="verify-footer">
-                  <button class="btn primary" id="saveAnnotationBtn">Save Verification</button>
-                  <span id="saveAnnotationMsg" class="muted"></span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- TAB 2: DETECTIVE CASE BOARD -->
-      <div id="tab-pinboard" class="tab-panel hidden">
-        <div class="card">
-          <div class="card-head wrap">
-            <div>
-              <h3>Detective Case Board</h3>
-              <p class="muted">Drag cards to organize your investigation and link clues with color-coded threads.</p>
-            </div>
-            <div class="board-controls">
-              <select id="boardThemeSelect" class="input select">
-                <option value="grid">Obsidian Blueprint</option>
-                <option value="cork">Classic Corkboard</option>
-                <option value="velvet">Midnight Slate</option>
-              </select>
-              <select id="threadColorSelect" class="input select">
-                <option value="crimson">Red Thread (Motive / Link)</option>
-                <option value="gold">Amber Thread (Timeline)</option>
-                <option value="cyan">Cyan Thread (Corroboration)</option>
-              </select>
-              <button class="btn primary sm" id="connectThreadBtn">Connect Thread</button>
-              <button class="btn subtle sm" id="clearThreadsBtn">Clear</button>
-            </div>
-          </div>
-          <div id="pinboardHint" class="muted small-hint">Drag any card freely. Click "Connect Thread" then select two cards to string them together.</div>
-          <div id="pinboardStage" class="pinboard-stage grid">
-            <svg id="pinboardSvg" class="pinboard-svg"></svg>
-            <div id="pinboardCards" class="pinboard-cards"></div>
-          </div>
-        </div>
-      </div>
-
-      <!-- TAB 3: UNIFIED TIMELINE -->
-      <div id="tab-timeline" class="tab-panel hidden">
-        <div class="card">
-          <div class="card-head wrap">
-            <div>
-              <h3>Chronological Reconstruction</h3>
-              <p class="muted">Incident anchor, video actions, unverified EXIF timestamps, and detective entries.</p>
-            </div>
-            <div class="tl-filters">
-              <button class="chip active" data-tl="ALL">All</button>
-              <button class="chip" data-tl="VIDEO_ACTION">Video Actions</button>
-              <button class="chip" data-tl="METADATA_UNVERIFIED">EXIF Metadata</button>
-              <button class="chip" data-tl="INGESTION">Ingestion</button>
-              <button class="chip" data-tl="INVESTIGATOR">Detective</button>
-            </div>
-          </div>
-
-          <form id="timelineForm" class="inline-form">
-            <input id="tlTime" class="input" placeholder="Timestamp (2026-12-15T14:30:00)" required>
-            <input id="tlTitle" class="input" placeholder="Event title" required>
-            <input id="tlDetail" class="input" placeholder="Details / witness reference">
-            <select id="tlEvidenceSelect" class="input select"><option value="">No linked file</option></select>
-            <button class="btn primary">Add Event</button>
-          </form>
-
-          <div id="timelineList" class="timeline"></div>
-        </div>
-      </div>
-
-      <!-- TAB 4: LINK GRAPH & GEOSPATIAL -->
-      <div id="tab-graph" class="tab-panel hidden">
-        <div class="card">
-          <div class="card-head wrap">
-            <div>
-              <h3>Entity &amp; Evidence Link Graph</h3>
-              <p class="muted">Force-directed correlation across files, devices, software, GPS coordinates, and extracted indicators.</p>
-            </div>
-            <button class="btn glass sm" id="resetGraphBtn">Re-Simulate</button>
-          </div>
-          <div class="graph-legend">
-            <span class="leg case">● Case</span>
-            <span class="leg evidence">● Evidence</span>
-            <span class="leg device">● Device</span>
-            <span class="leg software">● Software</span>
-            <span class="leg location">● GPS</span>
-            <span class="leg entity">● Entity</span>
-            <span class="leg tag">● Tag</span>
-          </div>
-          <div class="graph-wrap">
-            <canvas id="graphCanvas" width="980" height="480"></canvas>
-            <div id="graphNodeInfo" class="graph-info">Click any node in the graph to inspect its linked evidence.</div>
-          </div>
-        </div>
-
-        <div id="gpsRadarPanel" class="card hidden" style="margin-top:14px;">
-          <div class="card-head"><h3>Geotagged Coordinates</h3></div>
-          <div id="gpsList" class="gps-grid"></div>
-        </div>
-      </div>
-
-      <!-- TAB 5: LEADS & HYPOTHESES -->
-      <div id="tab-hypotheses" class="tab-panel hidden">
-        <div class="card">
-          <div class="card-head">
-            <div>
-              <h3>Investigative Leads &amp; Theories</h3>
-              <p class="muted">Track working hypotheses and confidence levels separately from verified observations.</p>
-            </div>
-          </div>
-
-          <form id="hypForm" class="inline-form hyp-cols">
-            <input id="hypTitle" class="input" placeholder="Hypothesis or lead headline…" required>
-            <input id="hypRationale" class="input" placeholder="Supporting clues or rationale…">
-            <select id="hypStatus" class="input select">
-              <option value="Active Lead">Active Lead</option>
-              <option value="Corroborated">Corroborated</option>
-              <option value="Needs Verification">Needs Verification</option>
-              <option value="Ruled Out">Ruled Out</option>
-            </select>
-            <input id="hypConf" class="input" type="number" min="0" max="100" value="65" title="Confidence %">
-            <button class="btn primary">Add Lead</button>
-          </form>
-
-          <div id="hypothesesList" class="hyp-grid"></div>
-        </div>
-      </div>
-
-      <!-- TAB 6: CHAIN OF CUSTODY -->
-      <div id="tab-custody" class="tab-panel hidden">
-        <div class="card">
-          <div class="card-head wrap">
-            <div>
-              <h3>Cryptographic Custody Ledger</h3>
-              <p class="muted">Tamper-evident SHA-256 hash chain and batch disk integrity scanner.</p>
-            </div>
-            <button class="btn primary" id="runIntegrityBtn">Run Batch SHA-256 Audit</button>
-          </div>
-          <div id="integrityResults" class="integrity-results hidden"></div>
-          <div class="table-wrap">
-            <table class="audit-table">
-              <thead>
-                <tr><th>Time (UTC)</th><th>Action</th><th>Actor</th><th>Details</th><th>Record Hash</th></tr>
-              </thead>
-              <tbody id="auditTableBody"></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-
-      <!-- TAB 7: AI CASE ASSISTANT -->
-      <div id="tab-chat" class="tab-panel hidden">
-        <div class="chat-layout">
-          <div class="card chat-card">
-            <div class="card-head">
-              <div>
-                <h3>Case Intelligence Assistant</h3>
-                <p class="muted">Grounded in uploaded evidence, forensics, transcripts, and notes</p>
-              </div>
-              <span class="badge">Grounded Context</span>
-            </div>
-            <div id="chatMessages" class="messages"></div>
-            <form id="chatForm" class="chat-form">
-              <input id="chatInput" class="input" placeholder="Ask about clues, tampering red flags, timeline contradictions…" autocomplete="off">
-              <button class="btn primary">Send</button>
-            </form>
-          </div>
-          <aside class="card prompt-card">
-            <h4>Quick Prompts</h4>
-            <button class="suggest">Summarize all clues, hashes, and top leads.</button>
-            <button class="suggest">What tampering signals or EXIF anomalies were detected?</button>
-            <button class="suggest">Where are the main timeline gaps or contradictions?</button>
-            <button class="suggest">Draft a verification checklist for this case.</button>
-            <p class="muted small-hint" style="margin-top:14px;">AI outputs are investigative leads only. Always verify against original files.</p>
-          </aside>
-        </div>
-      </div>
-
-      <!-- Hidden compatibility container for summary rendering -->
-      <div id="analysisList" class="hidden"></div>
-    </section>
-  </main>
-</div>
-
-<!-- CREATE / EDIT CASE MODAL -->
-<div id="modal" class="modal hidden">
-  <form id="caseForm" class="modal-card">
-    <button type="button" class="close" id="closeModal">×</button>
-    <div class="eyebrow" id="modalEyebrow">NEW INVESTIGATION</div>
-    <h2 id="modalTitle">Open Case File</h2>
-    <input type="hidden" name="id" id="modalCaseId">
-    <label>Case title<input class="input" name="title" id="fTitle" required placeholder="e.g. Harbor Warehouse Breach"></label>
-    <div class="modal-two">
-      <label>Status
-        <select name="status" id="fStatus" class="input select">
-          <option value="Open">Open</option>
-          <option value="Active Analysis">Active Analysis</option>
-          <option value="Under Review">Under Review</option>
-          <option value="Closed">Closed</option>
-        </select>
-      </label>
-      <label>Priority
-        <select name="priority" id="fPriority" class="input select">
-          <option value="Standard">Standard</option>
-          <option value="High">High</option>
-          <option value="Critical">Critical</option>
-        </select>
-      </label>
-    </div>
-    <label>Lead investigator<input class="input" name="investigator" id="fInvestigator" placeholder="e.g. Det. R. Sharma"></label>
-    <label>Location<input class="input" name="location" id="fLocation" placeholder="Incident location"></label>
-    <label>Incident date<input class="input" name="incident_date" id="fIncidentDate" placeholder="YYYY-MM-DDTHH:MM"></label>
-    <label>Initial notes<textarea class="input" name="notes" id="fNotes" rows="3" placeholder="Briefing notes…"></textarea></label>
-    <div class="modal-footer">
-      <button type="button" class="btn danger hidden" id="deleteCaseBtn">Delete</button>
-      <button class="btn primary full" id="modalSubmitBtn">Open Case File</button>
-    </div>
-  </form>
-</div>
-
-<!-- COMPARE MODAL -->
-<div id="compareModal" class="modal hidden">
-  <div class="modal-card wide-modal">
-    <button type="button" class="close" id="closeCompare">×</button>
-    <div class="eyebrow">SIDE-BY-SIDE COMPARISON</div>
-    <h2>Compare Evidence Artifacts</h2>
-    <div class="modal-two">
-      <select id="cmpSelectA" class="input select"></select>
-      <select id="cmpSelectB" class="input select"></select>
-    </div>
-    <div class="compare-grid">
-      <div id="cmpPaneA" class="cmp-pane"></div>
-      <div id="cmpPaneB" class="cmp-pane"></div>
     </div>
   </div>
-</div>
 
-<!-- COMMAND PALETTE (Ctrl+K) -->
-<div id="cmdModal" class="modal hidden">
-  <div class="cmd-card">
-    <input id="cmdInput" class="cmd-input" placeholder="Search commands or cases… (e.g. 'demo', 'pinboard', 'audit', 'pdf')">
-    <div id="cmdList" class="cmd-list"></div>
-  </div>
-</div>
-
-<!-- AI SETTINGS MODAL -->
-<div id="settingsModal" class="modal hidden">
-  <form id="settingsForm" class="modal-card">
-    <button type="button" class="close" id="closeSettings">×</button>
-    <div class="eyebrow">ENGINE CONFIGURATION</div>
-    <h2>Gemini Multimodal Settings</h2>
-    <p class="muted" style="margin:0;">Local forensics (SHA-256, EXIF, ELA, Hex, Video Events, Graph) always work offline. Add a Gemini API key to unlock cloud multimodal reasoning &amp; speech transcription.</p>
-    <label>Gemini API Key (saved locally to .env)
-      <input class="input" type="password" id="sApiKey" placeholder="Paste AIza... key (leave blank to keep existing)">
-    </label>
-    <label>Model
-      <select id="sModel" class="input select">
-        <option value="gemini-4-hydrogen">gemini-4-hydrogen (Recommended)</option>
-        <option value="gemini-4-neon">gemini-4-neon</option>
-        <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
-      </select>
-    </label>
-    <div id="settingsStatus" class="muted"></div>
-    <div class="modal-footer">
-      <button type="button" class="btn danger" id="clearKeyBtn">Clear Key</button>
-      <button class="btn primary full">Save &amp; Connect</button>
+  <!-- COMMAND PALETTE (Ctrl+K) -->
+  <div id="cmdModal" class="modal hidden">
+    <div class="cmd-card">
+      <input id="cmdInput" class="cmd-input"
+        placeholder="Search commands or cases… (e.g. 'demo', 'pinboard', 'audit', 'pdf')">
+      <div id="cmdList" class="cmd-list"></div>
     </div>
-  </form>
-</div>
+  </div>
 
-<!-- TOASTS -->
-<div id="toastStack" class="toast-stack"></div>
+  <!-- AI SETTINGS MODAL -->
+  <div id="settingsModal" class="modal hidden">
+    <form id="settingsForm" class="modal-card">
+      <button type="button" class="close" id="closeSettings">×</button>
+      <div class="eyebrow">ENGINE CONFIGURATION</div>
+      <h2>Gemini Multimodal Settings</h2>
+      <p class="muted" style="margin:0;">Local forensics (SHA-256, EXIF, ELA, Hex, Video Events, Graph) always work
+        offline. Add a Gemini API key to unlock cloud multimodal reasoning &amp; speech transcription.</p>
+      <label>Gemini API Key (saved locally to .env)
+        <input class="input" type="password" id="sApiKey"
+          placeholder="Paste AIza... key (leave blank to keep existing)">
+      </label>
+      <label>Model
+        <select id="sModel" class="input select">
+          <option value="gemini-4-hydrogen">gemini-4-hydrogen (Recommended)</option>
+          <option value="gemini-4-neon">gemini-4-neon</option>
+          <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
+        </select>
+      </label>
+      <div id="settingsStatus" class="muted"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn danger" id="clearKeyBtn">Clear Key</button>
+        <button class="btn primary full">Save &amp; Connect</button>
+      </div>
+    </form>
+  </div>
 
-<script src="/static/app.js?v=38"></script>
+  <!-- TOASTS -->
+  <div id="toastStack" class="toast-stack"></div>
+
+  <script src="/static/app.js?v=38"></script>
 </body>
+
 </html>

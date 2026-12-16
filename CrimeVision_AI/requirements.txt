@@ -4,6 +4,6 @@ python-multipart>=0.0.20
 python-dotenv>=1.1.0
 google-genai>=3.8.0
 pillow>=11.0.0
-opencv-python>=4.10.0
+opencv-python-headless>=4.10.0
 numpy>=2.0.0
 reportlab>=4.4.1
